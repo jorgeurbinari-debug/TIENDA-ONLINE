@@ -151,6 +151,9 @@
                 <span class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Tienda verificada
                 </span>
+                <span id="public-sheets-live-badge" class="hidden inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> Sincronizado con inventario en vivo
+                </span>
               </div>
               <p id="public-store-bio" class="text-sm text-slate-600 mt-1 max-w-2xl"></p>
             </div>
@@ -245,6 +248,11 @@
           <i data-lucide="package-plus" class="w-4 h-4"></i>
           3. Catálogo e Inventario
         </button>
+        <button data-owner-tab="sheets"
+          class="owner-tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          4. Google Sheets y Pedidos
+        </button>
       </div>
 
       <!-- TAB 1: STORE IDENTITY & WHATSAPP SETTINGS -->
@@ -335,7 +343,7 @@
         </div>
 
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Categorías actuales</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Categorías actuales (puedes reordenarlas o eliminarlas)</h3>
           <div id="admin-categories-list" class="flex flex-wrap gap-2.5">
             <!-- Category badges injected by JS -->
           </div>
@@ -480,8 +488,129 @@
         </div>
       </section>
 
+      <!-- TAB 4: GOOGLE SHEETS & ORDERS LOG -->
+      <section id="tab-sheets" class="owner-tab-panel hidden space-y-6">
+        <!-- Connection Card -->
+        <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                Conectar con Google Sheets (Base de Datos y Pedidos)
+              </h2>
+              <p class="text-sm text-slate-500 mt-0.5">
+                Registra automáticamente cada pedido en tu hoja de cálculo y actualiza precios y stock en tiempo real.
+              </p>
+            </div>
+            <button type="button" id="btn-open-script-modal"
+              class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl inline-flex items-center gap-2 shrink-0 transition shadow-xs">
+              <i data-lucide="code-2" class="w-4 h-4 text-emerald-400"></i>
+              <span>Ver Código Apps Script</span>
+            </button>
+          </div>
+
+          <form id="sheets-url-form" class="space-y-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+              URL de Aplicación Web (Google Apps Script)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="url" id="admin-sheets-url"
+                placeholder="https://script.google.com/macros/s/AKfycbx.../exec"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+              <button type="submit"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-1.5 shrink-0 transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                Guardar URL
+              </button>
+            </div>
+          </form>
+
+          <!-- Sync Actions -->
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+            <button type="button" id="btn-sync-from-sheets"
+              class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 transition">
+              <i data-lucide="download-cloud" class="w-4 h-4"></i>
+              <span>Probar Conexión y Traer Precios/Stock de Sheets</span>
+            </button>
+
+            <button type="button" id="btn-push-to-sheets"
+              class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 transition">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              <span>Subir Catálogo Local a Sheets</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Order History Log Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Historial de Pedidos Recibidos</h3>
+              <p class="text-xs text-slate-500">Registro automático de ventas enviadas por WhatsApp y sincronizadas con Google Sheets.</p>
+            </div>
+            <span id="admin-orders-count" class="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full self-start sm:self-center">
+              0 pedidos
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold">Código / Fecha</th>
+                  <th class="py-3 px-4 font-semibold">Cliente</th>
+                  <th class="py-3 px-4 font-semibold">Detalle del Pedido</th>
+                  <th class="py-3 px-4 font-semibold">Total</th>
+                  <th class="py-3 px-4 font-semibold">Estado Sync</th>
+                </tr>
+              </thead>
+              <tbody id="admin-orders-tbody" class="divide-y divide-slate-100 text-sm">
+                <!-- Orders injected by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </div>
   </main>
+
+  <!-- MODAL: GOOGLE APPS SCRIPT SETUP & CODE -->
+  <div id="script-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="bg-emerald-600 text-white p-1.5 rounded-lg">
+            <i data-lucide="file-code-2" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Script para Google Sheets (Code.gs)</h3>
+        </div>
+        <button id="btn-close-script-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-sm">
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-2 text-indigo-950">
+          <p class="font-bold text-xs uppercase tracking-wider text-indigo-700">Instrucciones rápidas (3 pasos):</p>
+          <ol class="list-decimal list-inside space-y-1 text-xs sm:text-sm">
+            <li>Abre una hoja nueva en <strong>Google Sheets</strong> y ve al menú <strong>Extensiones &gt; Apps Script</strong>.</li>
+            <li>Borra el contenido actual, pega el código de abajo y haz clic en <strong>Implementar &gt; Nueva implementación</strong>.</li>
+            <li>Selecciona tipo <strong>Aplicación web</strong>, en "Quién tiene acceso" elige <strong>Cualquier usuario</strong>, copia la URL generada y pégala en tu tienda.</li>
+          </ol>
+        </div>
+
+        <div class="relative">
+          <button type="button" id="btn-copy-gas-code"
+            class="absolute top-3 right-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copiar Código</span>
+          </button>
+          <pre id="gas-code-block" class="bg-slate-900 text-emerald-300 p-4 pt-12 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- FLOATING MOBILE CART BUTTON (Visible only in Visitor mode when cart has items) -->
   <button id="floating-cart-btn"
@@ -515,12 +644,19 @@
       </div>
 
       <!-- Cart Footer & WhatsApp Checkout -->
-      <div id="cart-footer" class="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 space-y-3.5">
-        <div class="space-y-2.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tu nombre *</label>
-            <input type="text" id="customer-name" placeholder="Ej. María Gómez"
-              class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+      <div id="cart-footer" class="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 space-y-3">
+        <div class="space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tu nombre *</label>
+              <input type="text" id="customer-name" placeholder="Ej. María Gómez"
+                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tu celular / WhatsApp *</label>
+              <input type="tel" id="customer-phone" placeholder="Ej. 987654321"
+                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Dirección de entrega o nota (opcional)</label>
@@ -548,11 +684,110 @@
 
   <!-- FOOTER -->
   <footer class="border-t border-slate-200 bg-white mt-12 py-6 px-4 text-center text-xs text-slate-500">
-    <p>Prototipo Fase 1 — Plataforma Multi-Tienda Virtual lista para GitHub Pages. Los datos se guardan localmente en tu navegador.</p>
+    <p>Prototipo Fase 2 — Plataforma Multi-Tienda Virtual con integración Google Sheets & Apps Script lista para GitHub Pages.</p>
   </footer>
 
   <!-- APPLICATION LOGIC -->
   <script>
+    /**
+     * READY-TO-PASTE GOOGLE APPS SCRIPT TEMPLATE (Code.gs)
+     */
+    const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
+// CONECTOR GOOGLE SHEETS <-> TIENDA VIRTUAL (Code.gs)
+// Crea automáticamente las hojas "Pedidos" y "Inventario"
+// ============================================================================
+
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var invSheet = getOrCreateSheet(ss, 'Inventario', ['ID', 'Producto', 'Categoria', 'Precio', 'Stock', 'Descripcion', 'Imagen']);
+  var data = invSheet.getDataRange().getValues();
+  var products = [];
+
+  for (var i = 1; i < data.length; i++) {
+    if (!data[i][0]) continue;
+    products.push({
+      id: String(data[i][0]),
+      name: String(data[i][1]),
+      category: String(data[i][2] || 'General'),
+      price: Number(data[i][3]) || 0,
+      stock: Number(data[i][4]) || 0,
+      description: String(data[i][5] || ''),
+      image: String(data[i][6] || '')
+    });
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok', products: products }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var payload = JSON.parse(e.postData.contents);
+
+  // Acción 1: Registrar un nuevo pedido y descontar stock
+  if (payload.action === 'NEW_ORDER') {
+    var orderSheet = getOrCreateSheet(ss, 'Pedidos', ['Codigo', 'Fecha', 'Cliente', 'Telefono', 'Direccion_Nota', 'Productos', 'Total', 'Estado']);
+    var order = payload.order;
+    orderSheet.appendRow([
+      order.orderId,
+      order.date,
+      order.customerName,
+      order.customerPhone,
+      order.address,
+      order.itemsText,
+      order.total,
+      'Pendiente'
+    ]);
+
+    // Descontar stock en la hoja Inventario si existe el producto
+    var invSheet = getOrCreateSheet(ss, 'Inventario', ['ID', 'Producto', 'Categoria', 'Precio', 'Stock', 'Descripcion', 'Imagen']);
+    var invData = invSheet.getDataRange().getValues();
+    if (order.items && order.items.length) {
+      order.items.forEach(function(item) {
+        for (var i = 1; i < invData.length; i++) {
+          if (String(invData[i][0]) === String(item.productId)) {
+            var currentStock = Number(invData[i][4]) || 0;
+            invSheet.getRange(i + 1, 5).setValue(Math.max(0, currentStock - item.qty));
+          }
+        }
+      });
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'ok', message: 'Pedido registrado' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // Acción 2: Subir o sincronizar catálogo local hacia Google Sheets
+  if (payload.action === 'SYNC_CATALOG') {
+    var invSheet = getOrCreateSheet(ss, 'Inventario', ['ID', 'Producto', 'Categoria', 'Precio', 'Stock', 'Descripcion', 'Imagen']);
+    invSheet.clearContents();
+    invSheet.appendRow(['ID', 'Producto', 'Categoria', 'Precio', 'Stock', 'Descripcion', 'Imagen']);
+
+    (payload.products || []).forEach(function(p) {
+      invSheet.appendRow([p.id, p.name, p.category, p.price, p.stock, p.description || '', p.image || '']);
+    });
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'ok', message: 'Catálogo sincronizado' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'error', message: 'Acción no reconocida' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateSheet(ss, name, headers) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+  }
+  return sheet;
+}`;
+
     /**
      * INITIAL DEMO DATA (Multi-store architecture ready for Firebase in Phase 3)
      */
@@ -562,10 +797,12 @@
         name: 'Dulce Mordida Pastelería',
         bio: 'Postres artesanales horneados cada mañana. Entregas rápidas y pedidos personalizados.',
         whatsapp: '51987654321',
+        sheetsUrl: '',
         color: '#e11d48',
         currency: 'S/',
         logo: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=300&q=80',
         categories: ['Tortas', 'Cupcakes', 'Bebidas', 'Ofertas'],
+        orders: [],
         products: [
           {
             id: 'p1',
@@ -614,10 +851,12 @@
         name: 'UrbanTech Store Perú',
         bio: 'Gadgets, audio y accesorios minimalistas para potenciar tu espacio de trabajo.',
         whatsapp: '51912345678',
+        sheetsUrl: '',
         color: '#2563eb',
         currency: 'S/',
         logo: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=300&q=80',
         categories: ['Audio', 'Accesorios', 'Ofertas'],
+        orders: [],
         products: [
           {
             id: 't1',
@@ -646,7 +885,7 @@
     /**
      * APPLICATION STATE
      */
-    const STORAGE_KEY = 'tiendasocial_phase1_data_v1';
+    const STORAGE_KEY = 'tiendasocial_phase2_data_v1';
     let appState = {
       stores: {},
       activeStoreId: 'dulce-mordida',
@@ -665,10 +904,15 @@
      */
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tiendasocial_phase1_data_v1');
         if (saved) {
           const parsed = JSON.parse(saved);
           appState.stores = parsed.stores || JSON.parse(JSON.stringify(DEFAULT_STORES));
+          // Ensure Phase 2 fields exist on migrated stores
+          Object.values(appState.stores).forEach(s => {
+            if (typeof s.sheetsUrl === 'undefined') s.sheetsUrl = '';
+            if (!Array.isArray(s.orders)) s.orders = [];
+          });
           appState.activeStoreId = parsed.activeStoreId && appState.stores[parsed.activeStoreId]
             ? parsed.activeStoreId
             : Object.keys(appState.stores)[0];
@@ -847,6 +1091,14 @@
       document.getElementById('btn-open-cart-top').style.backgroundColor = store.color;
       document.getElementById('floating-cart-btn').style.backgroundColor = store.color;
 
+      // Show "Sincronizado con inventario en vivo" badge if Sheets URL is configured
+      const liveBadge = document.getElementById('public-sheets-live-badge');
+      if (store.sheetsUrl && store.sheetsUrl.trim() !== '') {
+        liveBadge.classList.remove('hidden');
+      } else {
+        liveBadge.classList.add('hidden');
+      }
+
       // Render Category Filter Pills
       const tabsContainer = document.getElementById('public-category-tabs');
       const allCategories = ['Todas', ...store.categories];
@@ -952,6 +1204,10 @@
       document.getElementById('admin-color-hex').textContent = store.color;
       document.getElementById('admin-store-currency').value = store.currency || 'S/';
 
+      // Populate Google Sheets URL & Orders Log
+      document.getElementById('admin-sheets-url').value = store.sheetsUrl || '';
+      renderAdminOrders();
+
       // Populate Categories list & select dropdown
       renderAdminCategories();
       renderAdminProducts();
@@ -966,9 +1222,18 @@
         listEl.innerHTML = `<p class="text-sm text-slate-500">Aún no tienes categorías. Crea una arriba para comenzar.</p>`;
         selectEl.innerHTML = `<option value="">-- Crea una categoría primero --</option>`;
       } else {
-        listEl.innerHTML = store.categories.map(cat => `
-          <div class="inline-flex items-center gap-2 bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-800">
-            <span>${cat}</span>
+        listEl.innerHTML = store.categories.map((cat, idx) => `
+          <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl text-sm font-semibold text-slate-800">
+            <button type="button" onclick="moveCategory(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
+              class="text-slate-400 hover:text-indigo-600 disabled:opacity-30 p-0.5" title="Mover izquierda">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <span class="px-1">${cat}</span>
+            <button type="button" onclick="moveCategory(${idx}, 1)" ${idx === store.categories.length - 1 ? 'disabled' : ''}
+              class="text-slate-400 hover:text-indigo-600 disabled:opacity-30 p-0.5" title="Mover derecha">
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+            <span class="text-slate-300">|</span>
             <button type="button" onclick="deleteCategory('${cat.replace(/'/g, "\\'")}')"
               class="text-slate-400 hover:text-rose-600 transition p-0.5" title="Eliminar categoría">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -981,6 +1246,17 @@
           .join('');
       }
       lucide.createIcons();
+    }
+
+    function moveCategory(index, direction) {
+      const store = getCurrentStore();
+      const targetIdx = index + direction;
+      if (targetIdx < 0 || targetIdx >= store.categories.length) return;
+      const temp = store.categories[index];
+      store.categories[index] = store.categories[targetIdx];
+      store.categories[targetIdx] = temp;
+      saveState();
+      renderAdminCategories();
     }
 
     function renderAdminProducts() {
@@ -1041,6 +1317,174 @@
         </tr>
       `).join('');
       lucide.createIcons();
+    }
+
+    function renderAdminOrders() {
+      const store = getCurrentStore();
+      const tbody = document.getElementById('admin-orders-tbody');
+      const orders = store.orders || [];
+      document.getElementById('admin-orders-count').textContent = `${orders.length} pedido(s)`;
+
+      if (orders.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 text-center text-slate-500 text-sm">
+              Aún no se han registrado pedidos. Cuando un cliente compre por WhatsApp, aparecerá aquí y en tu Google Sheet.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = orders.map(ord => {
+        const isSynced = ord.syncStatus === 'Enviado a Google Sheets';
+        const badgeClass = isSynced
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-amber-50 text-amber-700 border-amber-200';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="font-bold text-slate-900 block">${ord.orderId}</span>
+              <span class="text-xs text-slate-400">${ord.date}</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="font-semibold text-slate-800 block">${ord.customerName}</span>
+              <span class="text-xs text-slate-500 block">${ord.customerPhone || 'Sin teléfono'}</span>
+              ${ord.address ? `<span class="text-[11px] text-slate-400 block truncate max-w-[180px]">${ord.address}</span>` : ''}
+            </td>
+            <td class="py-3 px-4">
+              <p class="text-xs text-slate-700 whitespace-pre-line max-w-xs">${ord.itemsText}</p>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap font-extrabold text-slate-900">
+              ${store.currency} ${Number(ord.total).toFixed(2)}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${badgeClass}">
+                <span class="w-1.5 h-1.5 rounded-full ${isSynced ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                ${ord.syncStatus}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * GOOGLE SHEETS SYNC FUNCTIONS (GET & POST)
+     */
+    async function syncCatalogFromSheets() {
+      const store = getCurrentStore();
+      const url = (store.sheetsUrl || '').trim();
+      if (!url) {
+        showBanner('Pega y guarda primero la URL de tu Google Apps Script.', 'warning');
+        return;
+      }
+
+      showBanner('Conectando con Google Sheets y descargando precios/stock...', 'info');
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+
+        if (data.status === 'ok' && Array.isArray(data.products)) {
+          if (data.products.length === 0) {
+            showBanner('Conexión exitosa, pero la hoja "Inventario" aún está vacía. Usa "Subir Catálogo Local a Sheets".', 'info');
+            return;
+          }
+
+          // Merge or replace products from Google Sheets
+          data.products.forEach(sheetProd => {
+            const existing = store.products.find(p => p.id === sheetProd.id || p.name.toLowerCase() === sheetProd.name.toLowerCase());
+            if (existing) {
+              existing.price = Number(sheetProd.price) || existing.price;
+              existing.stock = Number(sheetProd.stock) >= 0 ? Number(sheetProd.stock) : existing.stock;
+              if (sheetProd.category) existing.category = sheetProd.category;
+              if (sheetProd.description) existing.description = sheetProd.description;
+            } else {
+              store.products.push({
+                id: sheetProd.id || ('prod-' + Date.now() + Math.random()),
+                name: sheetProd.name,
+                category: sheetProd.category || (store.categories[0] || 'General'),
+                price: Number(sheetProd.price) || 0,
+                stock: Number(sheetProd.stock) || 0,
+                description: sheetProd.description || '',
+                image: sheetProd.image || 'https://placehold.co/600x400/e2e8f0/64748b?text=Producto',
+                filters: { brightness: 100, contrast: 100, saturate: 100 }
+              });
+              if (sheetProd.category && !store.categories.includes(sheetProd.category)) {
+                store.categories.push(sheetProd.category);
+              }
+            }
+          });
+
+          saveState();
+          renderAdminCategories();
+          renderAdminProducts();
+          showBanner(`¡Sincronización exitosa! ${data.products.length} producto(s) actualizados desde Google Sheets.`, 'success');
+        } else {
+          throw new Error('Formato de respuesta inesperado');
+        }
+      } catch (err) {
+        console.error('Error syncing from Sheets:', err);
+        showBanner('No se pudo leer desde Google Sheets. Verifica que la implementación tenga acceso para "Cualquier usuario".', 'error');
+      }
+    }
+
+    async function pushCatalogToSheets() {
+      const store = getCurrentStore();
+      const url = (store.sheetsUrl || '').trim();
+      if (!url) {
+        showBanner('Pega y guarda primero la URL de tu Google Apps Script.', 'warning');
+        return;
+      }
+
+      showBanner('Subiendo catálogo actual a la hoja "Inventario" de Google Sheets...', 'info');
+      // Avoid sending huge base64 data URLs to Sheets cells (Sheets has a 50k char limit per cell)
+      const sanitizedProducts = store.products.map(p => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        price: p.price,
+        stock: p.stock,
+        description: p.description || '',
+        image: p.image && p.image.startsWith('http') ? p.image : ''
+      }));
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'SYNC_CATALOG',
+            storeName: store.name,
+            products: sanitizedProducts
+          })
+        });
+        showBanner('Catálogo enviado a Google Sheets. Revisa la pestaña "Inventario" en tu hoja de cálculo.', 'success');
+      } catch (err) {
+        console.error('Error pushing catalog:', err);
+        showBanner('Ocurrió un error al enviar el catálogo a Google Sheets.', 'error');
+      }
+    }
+
+    async function sendOrderToGoogleSheets(sheetsUrl, orderRecord) {
+      if (!sheetsUrl) return false;
+      try {
+        await fetch(sheetsUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'NEW_ORDER',
+            order: orderRecord
+          })
+        });
+        return true;
+      } catch (err) {
+        console.error('Error sending order to Sheets:', err);
+        return false;
+      }
     }
 
     /**
@@ -1233,11 +1677,12 @@
       }, 280);
     }
 
-    function checkoutViaWhatsApp() {
+    async function checkoutViaWhatsApp() {
       const store = getCurrentStore();
       if (appState.cart.length === 0) return;
 
       const customerName = document.getElementById('customer-name').value.trim();
+      const customerPhone = document.getElementById('customer-phone').value.trim();
       const customerNote = document.getElementById('customer-note').value.trim();
 
       if (!customerName) {
@@ -1246,22 +1691,62 @@
         return;
       }
 
-      // Build order lines and deduct local stock (simulating Google Sheets sync)
+      if (!customerPhone) {
+        showBanner('Por favor ingresa tu número de celular / WhatsApp.', 'warning');
+        document.getElementById('customer-phone').focus();
+        return;
+      }
+
+      // Build order lines and deduct local stock
       let total = 0;
+      const orderItems = [];
       const lines = appState.cart.map(item => {
         const prod = store.products.find(p => p.id === item.productId);
         const subtotal = prod.price * item.qty;
         total += subtotal;
         prod.stock = Math.max(0, prod.stock - item.qty);
+        orderItems.push({
+          productId: prod.id,
+          name: prod.name,
+          qty: item.qty,
+          price: prod.price,
+          subtotal
+        });
         return `• ${item.qty}x ${prod.name} (${store.currency} ${subtotal.toFixed(2)})`;
       });
 
       const orderCode = 'PED-' + Math.floor(1000 + Math.random() * 9000);
+      const nowStr = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+      const itemsText = lines.join('\n');
+
+      const hasSheets = Boolean(store.sheetsUrl && store.sheetsUrl.trim());
+      const orderRecord = {
+        orderId: orderCode,
+        date: nowStr,
+        customerName,
+        customerPhone,
+        address: customerNote,
+        items: orderItems,
+        itemsText,
+        total: Number(total.toFixed(2)),
+        syncStatus: hasSheets ? 'Enviado a Google Sheets' : 'Registrado localmente'
+      };
+
+      // Send to Google Sheets in background if configured
+      if (hasSheets) {
+        const sent = await sendOrderToGoogleSheets(store.sheetsUrl.trim(), orderRecord);
+        if (!sent) orderRecord.syncStatus = 'Registrado localmente';
+      }
+
+      if (!Array.isArray(store.orders)) store.orders = [];
+      store.orders.unshift(orderRecord);
+
       const message = [
         `Hola *${store.name}*, quisiera realizar el siguiente pedido:`,
         ``,
         `*Código:* ${orderCode}`,
         `*Cliente:* ${customerName}`,
+        `*Teléfono:* ${customerPhone}`,
         customerNote ? `*Entrega / Nota:* ${customerNote}` : null,
         ``,
         `*Detalle del pedido:*`,
@@ -1281,8 +1766,9 @@
       updateCartUI();
 
       // Show confirmation banner with direct link (works both automatically and if popup blocker intervenes)
+      const syncMsg = hasSheets ? ' y enviado a Google Sheets' : '';
       showBanner(
-        `<strong>¡Pedido ${orderCode} registrado!</strong> Stock actualizado y listo para enviar por WhatsApp.`,
+        `<strong>¡Pedido ${orderCode} registrado${syncMsg}!</strong> Stock actualizado y listo para enviar por WhatsApp.`,
         'success',
         `<a href="${waUrl}" target="_blank" rel="noopener noreferrer"
             class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 shadow-xs">
@@ -1338,10 +1824,12 @@
           name,
           bio: '¡Bienvenidos a nuestra tienda virtual! Haz tu pedido fácil y rápido.',
           whatsapp,
+          sheetsUrl: '',
           color: '#4f46e5',
           currency: 'S/',
           logo: `https://placehold.co/200x200/4f46e5/ffffff?text=${encodeURIComponent(name.substring(0, 2).toUpperCase())}`,
           categories: ['Destacados', 'Ofertas'],
+          orders: [],
           products: []
         };
 
@@ -1385,6 +1873,39 @@
           document.querySelectorAll('.owner-tab-panel').forEach(panel => panel.classList.add('hidden'));
           document.getElementById(`tab-${targetTab}`).classList.remove('hidden');
         });
+      });
+
+      // Google Sheets Tab Actions & Script Modal
+      document.getElementById('sheets-url-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const store = getCurrentStore();
+        store.sheetsUrl = document.getElementById('admin-sheets-url').value.trim();
+        saveState();
+        showBanner(
+          store.sheetsUrl
+            ? 'URL de Google Sheets guardada. Los pedidos ahora se registrarán automáticamente.'
+            : 'URL de Google Sheets eliminada.',
+          'success'
+        );
+      });
+
+      document.getElementById('btn-sync-from-sheets').addEventListener('click', syncCatalogFromSheets);
+      document.getElementById('btn-push-to-sheets').addEventListener('click', pushCatalogToSheets);
+
+      const scriptBackdrop = document.getElementById('script-modal-backdrop');
+      document.getElementById('gas-code-block').textContent = GOOGLE_APPS_SCRIPT_TEMPLATE;
+      document.getElementById('btn-open-script-modal').addEventListener('click', () => {
+        scriptBackdrop.classList.remove('hidden');
+        lucide.createIcons();
+      });
+      document.getElementById('btn-close-script-modal').addEventListener('click', () => {
+        scriptBackdrop.classList.add('hidden');
+      });
+      scriptBackdrop.addEventListener('click', (e) => {
+        if (e.target.id === 'script-modal-backdrop') scriptBackdrop.classList.add('hidden');
+      });
+      document.getElementById('btn-copy-gas-code').addEventListener('click', () => {
+        copyToClipboard(GOOGLE_APPS_SCRIPT_TEMPLATE, 'Código Apps Script copiado. Pégalo en Extensiones > Apps Script de tu Google Sheet.');
       });
 
       // Logo Drag & Drop + File Input
