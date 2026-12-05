@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MiTienda.bio — Plataforma de Tiendas Virtuales</title>
+  <title>TiendaSocial — Plataforma Multi-Tienda Virtual</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -12,6 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Firebase Compat SDK (Auth + Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -28,7 +32,6 @@
       font-family: 'Inter', sans-serif;
       overflow-x: hidden;
     }
-    /* Custom scrollbar for horizontal category pills */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -40,11 +43,11 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- TOP PLATFORM BAR: Role Switcher & Store Selector (Simulates Multi-User / Social Profile Experience) -->
+  <!-- TOP PLATFORM BAR -->
   <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <!-- Brand / Multi-Store Selector -->
-      <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <div class="flex items-center gap-1.5 font-extrabold tracking-tight text-sm sm:text-base text-white">
           <span class="bg-indigo-600 text-white p-1.5 rounded-lg inline-flex items-center justify-center">
             <i data-lucide="store" class="w-4 h-4"></i>
@@ -54,10 +57,9 @@
 
         <span class="text-slate-600 hidden sm:inline">|</span>
 
-        <!-- Store Profile Switcher -->
         <div class="flex items-center gap-1.5">
           <select id="store-selector" aria-label="Seleccionar perfil de tienda"
-            class="bg-slate-800 text-slate-100 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[155px] sm:max-w-[220px] truncate">
+            class="bg-slate-800 text-slate-100 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[150px] sm:max-w-[210px] truncate">
           </select>
           <button id="btn-new-store" title="Crear nueva tienda"
             class="bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-700 inline-flex items-center gap-1 transition">
@@ -67,23 +69,42 @@
         </div>
       </div>
 
-      <!-- Role Switcher (Dueño vs Visitante) -->
-      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
-        <button id="role-visitor-btn"
-          class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
-          <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-          <span>Modo Visitante</span>
+      <!-- Cloud Status, Auth & Role Switcher -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="cloud-status-badge"
+          class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          Modo Local
+        </span>
+
+        <button id="btn-open-firebase-modal"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-700 inline-flex items-center gap-1 transition">
+          <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span class="hidden sm:inline">Firebase</span>
         </button>
-        <button id="role-owner-btn"
-          class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
-          <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-          <span>Modo Dueño</span>
+
+        <button id="btn-open-auth-modal"
+          class="bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 inline-flex items-center gap-1 transition">
+          <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+          <span id="auth-user-label">Iniciar sesión</span>
         </button>
+
+        <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <button id="role-visitor-btn"
+            class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            <span>Visitante</span>
+          </button>
+          <button id="role-owner-btn"
+            class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+            <span>Modo Dueño</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- INLINE NOTIFICATION BANNER (Replaces alert/confirm) -->
+  <!-- INLINE NOTIFICATION BANNER -->
   <div id="inline-banner-container" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 hidden">
     <div id="inline-banner" class="rounded-xl p-3.5 border flex items-start sm:items-center justify-between gap-3 shadow-sm transition-all">
       <div class="flex items-start sm:items-center gap-2.5 text-sm font-medium">
@@ -94,7 +115,7 @@
     </div>
   </div>
 
-  <!-- NEW STORE CREATION BAR (Inline collapsible panel) -->
+  <!-- NEW STORE CREATION BAR -->
   <section id="new-store-panel" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4 hidden">
     <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-4 sm:p-6">
       <div class="flex items-center justify-between mb-3">
@@ -130,12 +151,8 @@
   <!-- MAIN CONTENT AREA -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 1: VISITOR / CUSTOMER VIEW (PUBLIC STOREFRONT)                   -->
-    <!-- ===================================================================== -->
+    <!-- VIEW 1: VISITOR / PUBLIC STOREFRONT -->
     <div id="visitor-view" class="space-y-6">
-
-      <!-- Storefront Profile Header -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div id="store-cover-banner" class="h-24 sm:h-32 w-full transition-colors duration-300" style="background-color: #4f46e5;"></div>
         <div class="px-4 sm:px-8 pb-6 -mt-12 sm:-mt-14 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -159,7 +176,6 @@
             </div>
           </div>
 
-          <!-- Share & Cart Quick Actions -->
           <div class="flex items-center gap-2.5 self-start sm:self-end">
             <button id="btn-copy-public-link"
               class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition">
@@ -177,11 +193,8 @@
         </div>
       </div>
 
-      <!-- Category Filter Pills & Search -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div id="public-category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <!-- Injected by JS -->
-        </div>
+        <div id="public-category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         <div class="relative w-full sm:w-64 shrink-0">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input type="text" id="public-search-input" placeholder="Buscar producto..."
@@ -189,12 +202,8 @@
         </div>
       </div>
 
-      <!-- Product Catalog Grid -->
-      <div id="public-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-        <!-- Product cards injected by JS -->
-      </div>
+      <div id="public-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
 
-      <!-- Empty Catalog State -->
       <div id="public-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center">
         <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
           <i data-lucide="package-open" class="w-6 h-6"></i>
@@ -204,12 +213,8 @@
       </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 2: OWNER / ADMIN DASHBOARD                                       -->
-    <!-- ===================================================================== -->
+    <!-- VIEW 2: OWNER DASHBOARD -->
     <div id="owner-view" class="hidden space-y-6">
-
-      <!-- Owner Header & Shareable URL -->
       <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Panel de Administración</span>
@@ -217,7 +222,6 @@
           <p class="text-sm text-slate-500">Configura tu identidad, ordena tus categorías y publica tus productos.</p>
         </div>
 
-        <!-- Shareable Store Link Box -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
           <div class="text-xs">
             <span class="block text-slate-500 font-medium">Enlace público de tu tienda:</span>
@@ -255,10 +259,9 @@
         </button>
       </div>
 
-      <!-- TAB 1: STORE IDENTITY & WHATSAPP SETTINGS -->
+      <!-- TAB 1: IDENTITY -->
       <section id="tab-identity" class="owner-tab-panel bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm">
         <form id="store-settings-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- Drag & Drop Logo Zone -->
           <div class="lg:col-span-4 flex flex-col">
             <label class="block text-sm font-bold text-slate-800 mb-2">Logotipo del negocio</label>
             <div id="logo-dropzone"
@@ -272,7 +275,6 @@
             </div>
           </div>
 
-          <!-- Business Details -->
           <div class="lg:col-span-8 space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -284,7 +286,6 @@
                 <label class="block text-sm font-bold text-slate-800 mb-1.5">WhatsApp para pedidos (con código país) *</label>
                 <input type="tel" id="admin-store-whatsapp" required placeholder="Ej. 51999888777"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                <p class="text-xs text-slate-500 mt-1">Solo números. Ej: 51 para Perú + 9 dígitos.</p>
               </div>
             </div>
 
@@ -325,7 +326,7 @@
         </form>
       </section>
 
-      <!-- TAB 2: CATEGORIES MANAGEMENT (Create categories first) -->
+      <!-- TAB 2: CATEGORIES -->
       <section id="tab-categories" class="owner-tab-panel hidden bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-5">
         <div class="max-w-xl">
           <h2 class="text-base font-bold text-slate-900">Organiza tus categorías de productos</h2>
@@ -343,16 +344,13 @@
         </div>
 
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Categorías actuales (puedes reordenarlas o eliminarlas)</h3>
-          <div id="admin-categories-list" class="flex flex-wrap gap-2.5">
-            <!-- Category badges injected by JS -->
-          </div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Categorías actuales</h3>
+          <div id="admin-categories-list" class="flex flex-wrap gap-2.5"></div>
         </div>
       </section>
 
-      <!-- TAB 3: CATALOG & INVENTORY MANAGEMENT -->
+      <!-- TAB 3: CATALOG & INVENTORY -->
       <section id="tab-catalog" class="owner-tab-panel hidden space-y-6">
-        <!-- Add Product Card -->
         <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm">
           <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
             <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>
@@ -360,7 +358,6 @@
           </h2>
 
           <form id="add-product-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Left: Drag & Drop Photo + Visual AI Image Enhancer Controls -->
             <div class="lg:col-span-5 space-y-3">
               <label class="block text-sm font-bold text-slate-800">Fotografía del producto</label>
               <div id="product-dropzone"
@@ -375,7 +372,6 @@
                 <input type="file" id="product-file-input" accept="image/*" class="hidden" />
               </div>
 
-              <!-- Quick Image Enhancement Sliders (Brightness, Contrast, Sharpness/Saturation) -->
               <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -404,7 +400,6 @@
               </div>
             </div>
 
-            <!-- Right: Product Info & AI Description Assistant -->
             <div class="lg:col-span-7 space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -415,8 +410,7 @@
                 <div>
                   <label class="block text-sm font-bold text-slate-800 mb-1">Categoría *</label>
                   <select id="prod-category" required
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
-                  </select>
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white"></select>
                 </div>
               </div>
 
@@ -457,12 +451,11 @@
           </form>
         </div>
 
-        <!-- Inventory & Price Management Table -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-4 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-slate-900">Inventario, Precios y Stock</h3>
-              <p class="text-xs text-slate-500">Edita los precios o cantidades directamente; los cambios se reflejan al instante en la tienda.</p>
+              <p class="text-xs text-slate-500">Edita los precios o cantidades directamente; los cambios se reflejan al instante.</p>
             </div>
             <span id="admin-product-count" class="text-xs font-semibold bg-slate-100 text-slate-700 px-3 py-1 rounded-full self-start sm:self-center">
               0 productos
@@ -480,17 +473,14 @@
                   <th class="py-3 px-4 font-semibold text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody id="admin-products-tbody" class="divide-y divide-slate-100 text-sm">
-                <!-- Rows injected by JS -->
-              </tbody>
+              <tbody id="admin-products-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 4: GOOGLE SHEETS & ORDERS LOG -->
+      <!-- TAB 4: GOOGLE SHEETS & ORDERS -->
       <section id="tab-sheets" class="owner-tab-panel hidden space-y-6">
-        <!-- Connection Card -->
         <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -525,7 +515,6 @@
             </div>
           </form>
 
-          <!-- Sync Actions -->
           <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
             <button type="button" id="btn-sync-from-sheets"
               class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2 transition">
@@ -541,7 +530,6 @@
           </div>
         </div>
 
-        <!-- Order History Log Table -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-4 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -564,18 +552,127 @@
                   <th class="py-3 px-4 font-semibold">Estado Sync</th>
                 </tr>
               </thead>
-              <tbody id="admin-orders-tbody" class="divide-y divide-slate-100 text-sm">
-                <!-- Orders injected by JS -->
-              </tbody>
+              <tbody id="admin-orders-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
           </div>
         </div>
       </section>
-
     </div>
   </main>
 
-  <!-- MODAL: GOOGLE APPS SCRIPT SETUP & CODE -->
+  <!-- MODAL PHASE 3: AUTHENTICATION (LOGIN / REGISTER OWNER) -->
+  <div id="auth-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="bg-indigo-600 text-white p-1.5 rounded-lg">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-base font-extrabold text-slate-900">Cuenta de Dueño (Fase 3)</h3>
+        </div>
+        <button id="btn-close-auth-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-4 text-sm">
+        <div id="auth-current-session-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-2">
+          <div class="text-xs text-emerald-950 min-w-0">
+            <span class="block font-bold">Sesión activa:</span>
+            <span id="auth-session-email" class="truncate block font-mono"></span>
+          </div>
+          <button type="button" id="btn-firebase-logout"
+            class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 transition">
+            Cerrar sesión
+          </button>
+        </div>
+
+        <form id="firebase-auth-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico</label>
+            <input type="email" id="auth-email" required placeholder="dueno@tutienda.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña (mín. 6 caracteres)</label>
+            <input type="password" id="auth-password" required minlength="6" placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="submit" data-auth-mode="login"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition">
+              Iniciar sesión
+            </button>
+            <button type="button" id="btn-firebase-register"
+              class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition">
+              Crear cuenta
+            </button>
+          </div>
+        </form>
+
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Si creas una tienda estando autenticado, quedará vinculada a tu usuario para que solo tú puedas editarla desde cualquier dispositivo.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PHASE 3: FIREBASE CLOUD CONFIG -->
+  <div id="firebase-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="bg-sky-600 text-white p-1.5 rounded-lg">
+            <i data-lucide="cloud" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Conectar Firebase (Auth + Firestore)</h3>
+        </div>
+        <button id="btn-close-firebase-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-sm">
+        <p class="text-xs sm:text-sm text-slate-600">
+          Pega aquí tu objeto <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono">firebaseConfig</code> (en formato JSON o JS) para activar cuentas de dueños y guardado en la nube.
+        </p>
+
+        <textarea id="firebase-config-textarea" rows="6"
+          placeholder='{"apiKey":"AIza...","authDomain":"tu-app.firebaseapp.com","projectId":"tu-app","storageBucket":"tu-app.appspot.com","messagingSenderId":"...","appId":"..."}'
+          class="w-full p-3.5 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="btn-clear-firebase-config"
+            class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+            Desconectar (Volver a Modo Local)
+          </button>
+          <button type="button" id="btn-save-firebase-config"
+            class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition shadow-xs">
+            Guardar y conectar Firebase
+          </button>
+        </div>
+
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <summary class="cursor-pointer text-xs font-bold text-slate-700">Ver reglas recomendadas de Firestore</summary>
+          <pre class="mt-2.5 bg-slate-900 text-sky-300 p-3 rounded-lg text-xs font-mono overflow-x-auto">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /stores/{storeId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null &&
+        (resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid);
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+  }
+}</pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PHASE 2: GOOGLE APPS SCRIPT -->
   <div id="script-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
     <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -612,7 +709,7 @@
     </div>
   </div>
 
-  <!-- FLOATING MOBILE CART BUTTON (Visible only in Visitor mode when cart has items) -->
+  <!-- FLOATING MOBILE CART BUTTON -->
   <button id="floating-cart-btn"
     class="fixed bottom-5 right-5 z-30 hidden sm:hidden text-white font-bold px-4 py-3.5 rounded-2xl shadow-lg flex items-center gap-2.5 transition transform active:scale-95"
     style="background-color: #4f46e5;">
@@ -626,8 +723,6 @@
   <div id="cart-drawer-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden transition-opacity">
     <aside id="cart-drawer"
       class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col justify-between transform translate-x-full transition-transform duration-300">
-      
-      <!-- Cart Header -->
       <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <i data-lucide="shopping-bag" class="w-5 h-5 text-indigo-600"></i>
@@ -638,12 +733,8 @@
         </button>
       </div>
 
-      <!-- Cart Items List -->
-      <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
-        <!-- Items injected by JS -->
-      </div>
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3"></div>
 
-      <!-- Cart Footer & WhatsApp Checkout -->
       <div id="cart-footer" class="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 space-y-3">
         <div class="space-y-2">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -684,14 +775,11 @@
 
   <!-- FOOTER -->
   <footer class="border-t border-slate-200 bg-white mt-12 py-6 px-4 text-center text-xs text-slate-500">
-    <p>Prototipo Fase 2 — Plataforma Multi-Tienda Virtual con integración Google Sheets & Apps Script lista para GitHub Pages.</p>
+    <p>Prototipo Fase 3 — Plataforma Multi-Tienda Virtual con Firebase (Auth + Firestore) y Google Sheets lista para GitHub Pages.</p>
   </footer>
 
   <!-- APPLICATION LOGIC -->
   <script>
-    /**
-     * READY-TO-PASTE GOOGLE APPS SCRIPT TEMPLATE (Code.gs)
-     */
     const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
 // CONECTOR GOOGLE SHEETS <-> TIENDA VIRTUAL (Code.gs)
 // Crea automáticamente las hojas "Pedidos" y "Inventario"
@@ -725,7 +813,6 @@ function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var payload = JSON.parse(e.postData.contents);
 
-  // Acción 1: Registrar un nuevo pedido y descontar stock
   if (payload.action === 'NEW_ORDER') {
     var orderSheet = getOrCreateSheet(ss, 'Pedidos', ['Codigo', 'Fecha', 'Cliente', 'Telefono', 'Direccion_Nota', 'Productos', 'Total', 'Estado']);
     var order = payload.order;
@@ -740,7 +827,6 @@ function doPost(e) {
       'Pendiente'
     ]);
 
-    // Descontar stock en la hoja Inventario si existe el producto
     var invSheet = getOrCreateSheet(ss, 'Inventario', ['ID', 'Producto', 'Categoria', 'Precio', 'Stock', 'Descripcion', 'Imagen']);
     var invData = invSheet.getDataRange().getValues();
     if (order.items && order.items.length) {
@@ -759,7 +845,6 @@ function doPost(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // Acción 2: Subir o sincronizar catálogo local hacia Google Sheets
   if (payload.action === 'SYNC_CATALOG') {
     var invSheet = getOrCreateSheet(ss, 'Inventario', ['ID', 'Producto', 'Categoria', 'Precio', 'Stock', 'Descripcion', 'Imagen']);
     invSheet.clearContents();
@@ -771,7 +856,7 @@ function doPost(e) {
 
     return ContentService
       .createTextOutput(JSON.stringify({ status: 'ok', message: 'Catálogo sincronizado' }))
-      .setMimeType(ContentService.MimeType.JSON);
+      .setMimeType(ContentService.JSON);
   }
 
   return ContentService
@@ -788,12 +873,10 @@ function getOrCreateSheet(ss, name, headers) {
   return sheet;
 }`;
 
-    /**
-     * INITIAL DEMO DATA (Multi-store architecture ready for Firebase in Phase 3)
-     */
     const DEFAULT_STORES = {
       'dulce-mordida': {
         id: 'dulce-mordida',
+        ownerUid: null, // null = demo open in local mode; linked automatically when claimed/created by an auth user
         name: 'Dulce Mordida Pastelería',
         bio: 'Postres artesanales horneados cada mañana. Entregas rápidas y pedidos personalizados.',
         whatsapp: '51987654321',
@@ -848,6 +931,7 @@ function getOrCreateSheet(ss, name, headers) {
       },
       'urban-tech': {
         id: 'urban-tech',
+        ownerUid: null,
         name: 'UrbanTech Store Perú',
         bio: 'Gadgets, audio y accesorios minimalistas para potenciar tu espacio de trabajo.',
         whatsapp: '51912345678',
@@ -882,36 +966,49 @@ function getOrCreateSheet(ss, name, headers) {
       }
     };
 
-    /**
-     * APPLICATION STATE
-     */
-    const STORAGE_KEY = 'tiendasocial_phase2_data_v1';
+    const STORAGE_KEY = 'tiendasocial_phase3_data_v1';
+    const FB_CONFIG_KEY = 'tiendasocial_firebase_config_v1';
+
     let appState = {
       stores: {},
       activeStoreId: 'dulce-mordida',
-      role: 'visitor', // 'visitor' | 'owner'
+      role: 'visitor',
       selectedCategory: 'Todas',
       searchQuery: '',
-      cart: [] // [{ productId, qty }]
+      cart: []
     };
 
-    // Temporary image holder for new product creation
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let unsubscribeStoresListener = null;
+
     let tempProductImage = 'https://placehold.co/600x400/e2e8f0/64748b?text=Producto';
     let tempLogoImage = '';
 
-    /**
-     * INITIALIZATION & STORAGE
-     */
+    function getCurrentStore() {
+      return appState.stores[appState.activeStoreId] || Object.values(appState.stores)[0];
+    }
+
+    function canCurrentUserManageStore(store) {
+      if (!store) return false;
+      // If Firebase is connected and the store has an assigned ownerUid, enforce ownership
+      if (fbDb && store.ownerUid) {
+        return Boolean(currentUser && currentUser.uid === store.ownerUid);
+      }
+      return true;
+    }
+
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tiendasocial_phase1_data_v1');
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tiendasocial_phase2_data_v1');
         if (saved) {
           const parsed = JSON.parse(saved);
           appState.stores = parsed.stores || JSON.parse(JSON.stringify(DEFAULT_STORES));
-          // Ensure Phase 2 fields exist on migrated stores
           Object.values(appState.stores).forEach(s => {
             if (typeof s.sheetsUrl === 'undefined') s.sheetsUrl = '';
             if (!Array.isArray(s.orders)) s.orders = [];
+            if (typeof s.ownerUid === 'undefined') s.ownerUid = null;
           });
           appState.activeStoreId = parsed.activeStoreId && appState.stores[parsed.activeStoreId]
             ? parsed.activeStoreId
@@ -920,7 +1017,6 @@ function getOrCreateSheet(ss, name, headers) {
           appState.stores = JSON.parse(JSON.stringify(DEFAULT_STORES));
         }
 
-        // Check URL param ?tienda=slug to simulate visiting a shared store link
         const urlParams = new URLSearchParams(window.location.search);
         const storeParam = urlParams.get('tienda');
         if (storeParam && appState.stores[storeParam]) {
@@ -928,12 +1024,11 @@ function getOrCreateSheet(ss, name, headers) {
           appState.role = 'visitor';
         }
       } catch (err) {
-        console.error('Error loading state:', err);
         appState.stores = JSON.parse(JSON.stringify(DEFAULT_STORES));
       }
     }
 
-    function saveState() {
+    async function saveState(syncStoreId = null) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           stores: appState.stores,
@@ -942,15 +1037,118 @@ function getOrCreateSheet(ss, name, headers) {
       } catch (err) {
         showBanner('No se pudo guardar en memoria local (posible imagen muy pesada). Usa imágenes más ligeras.', 'warning');
       }
+
+      const targetId = syncStoreId || appState.activeStoreId;
+      const storeToSync = appState.stores[targetId];
+      if (fbDb && storeToSync && canCurrentUserManageStore(storeToSync)) {
+        try {
+          if (!storeToSync.ownerUid && currentUser) {
+            storeToSync.ownerUid = currentUser.uid;
+          }
+          await fbDb.collection('stores').doc(storeToSync.id).set(storeToSync, { merge: true });
+        } catch (err) {
+          console.error('Firestore sync error:', err);
+          showBanner('Guardado local realizado; revisa permisos de Firestore para sincronizar en la nube.', 'warning');
+        }
+      }
     }
 
-    function getCurrentStore() {
-      return appState.stores[appState.activeStoreId];
+    function parseFirebaseConfigInput(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) throw new Error('Configuración vacía');
+      try {
+        return JSON.parse(trimmed);
+      } catch (_) {
+        // Allow JS object syntax like { apiKey: "...", ... }
+        const match = trimmed.match(/\{[\s\S]*\}/);
+        if (!match) throw new Error('Formato no reconocido');
+        return (new Function('return (' + match[0] + ')'))();
+      }
     }
 
-    /**
-     * INLINE NOTIFICATION BANNER (No alert/confirm allowed)
-     */
+    function initFirebaseFromStorage() {
+      const rawCfg = localStorage.getItem(FB_CONFIG_KEY);
+      const badge = document.getElementById('cloud-status-badge');
+
+      if (!rawCfg) {
+        fbAuth = null;
+        fbDb = null;
+        currentUser = null;
+        badge.textContent = 'Modo Local';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        renderAuthUI();
+        return;
+      }
+
+      try {
+        const cfg = parseFirebaseConfigInput(rawCfg);
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+
+        badge.textContent = 'Firebase Activo';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+
+        fbAuth.onAuthStateChanged((user) => {
+          currentUser = user;
+          if (!currentUser && appState.role === 'owner') {
+            const store = getCurrentStore();
+            if (store && store.ownerUid) {
+              appState.role = 'visitor';
+            }
+          }
+          renderAuthUI();
+          renderRoleUI();
+        });
+
+        if (unsubscribeStoresListener) unsubscribeStoresListener();
+        unsubscribeStoresListener = fbDb.collection('stores').onSnapshot((snapshot) => {
+          snapshot.forEach((doc) => {
+            const cloudStore = doc.data();
+            if (cloudStore && cloudStore.id) {
+              appState.stores[cloudStore.id] = {
+                ...cloudStore,
+                categories: Array.isArray(cloudStore.categories) ? cloudStore.categories : [],
+                products: Array.isArray(cloudStore.products) ? cloudStore.products : [],
+                orders: Array.isArray(cloudStore.orders) ? cloudStore.orders : []
+              };
+            }
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            stores: appState.stores,
+            activeStoreId: appState.activeStoreId
+          }));
+          renderStoreSelector();
+          renderRoleUI();
+        }, (err) => {
+          console.error('Firestore listener error:', err);
+        });
+      } catch (err) {
+        console.error('Firebase init failed:', err);
+        badge.textContent = 'Error Firebase';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        showBanner('No se pudo inicializar Firebase. Revisa tu configuración.', 'error');
+      }
+    }
+
+    function renderAuthUI() {
+      const label = document.getElementById('auth-user-label');
+      const sessionBox = document.getElementById('auth-current-session-box');
+      const sessionEmail = document.getElementById('auth-session-email');
+
+      if (currentUser) {
+        label.textContent = currentUser.email.split('@')[0];
+        sessionBox.classList.remove('hidden');
+        sessionEmail.textContent = currentUser.email;
+      } else {
+        label.textContent = fbAuth ? 'Iniciar sesión' : 'Cuenta dueño';
+        sessionBox.classList.add('hidden');
+        sessionEmail.textContent = '';
+      }
+    }
+
     let bannerTimeout = null;
     function showBanner(message, type = 'success', actionHtml = '') {
       const container = document.getElementById('inline-banner-container');
@@ -995,9 +1193,6 @@ function getOrCreateSheet(ss, name, headers) {
       document.getElementById('inline-banner-container').classList.add('hidden');
     }
 
-    /**
-     * CLIPBOARD HELPER (Uses document.execCommand('copy') for iFrame compatibility)
-     */
     function copyToClipboard(text, successMsg) {
       const tempInput = document.createElement('textarea');
       tempInput.value = text;
@@ -1019,9 +1214,6 @@ function getOrCreateSheet(ss, name, headers) {
       return `${baseUrl}?tienda=${storeId}`;
     }
 
-    /**
-     * IMAGE COMPRESSION & DRAG-AND-DROP HELPER
-     */
     function processImageFile(file, maxWidth, callback) {
       if (!file || !file.type.startsWith('image/')) {
         showBanner('Por favor selecciona un archivo de imagen válido (JPG, PNG, WebP).', 'error');
@@ -1037,18 +1229,13 @@ function getOrCreateSheet(ss, name, headers) {
           canvas.height = img.height * scale;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          // Compress as JPEG to keep localStorage fast and lightweight
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
-          callback(compressedDataUrl);
+          callback(canvas.toDataURL('image/jpeg', 0.82));
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    /**
-     * RENDERING FUNCTIONS
-     */
     function renderStoreSelector() {
       const select = document.getElementById('store-selector');
       select.innerHTML = Object.values(appState.stores)
@@ -1057,20 +1244,27 @@ function getOrCreateSheet(ss, name, headers) {
     }
 
     function renderRoleUI() {
+      const store = getCurrentStore();
+      const canEdit = canCurrentUserManageStore(store);
+
+      if (appState.role === 'owner' && !canEdit) {
+        appState.role = 'visitor';
+      }
+
       const visitorBtn = document.getElementById('role-visitor-btn');
       const ownerBtn = document.getElementById('role-owner-btn');
       const visitorView = document.getElementById('visitor-view');
       const ownerView = document.getElementById('owner-view');
 
       if (appState.role === 'visitor') {
-        visitorBtn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 bg-indigo-600 text-white shadow-xs transition';
-        ownerBtn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white transition';
+        visitorBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-indigo-600 text-white shadow-xs transition';
+        ownerBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white transition';
         visitorView.classList.remove('hidden');
         ownerView.classList.add('hidden');
         renderVisitorStorefront();
       } else {
-        ownerBtn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 bg-indigo-600 text-white shadow-xs transition';
-        visitorBtn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white transition';
+        ownerBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-indigo-600 text-white shadow-xs transition';
+        visitorBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white transition';
         ownerView.classList.remove('hidden');
         visitorView.classList.add('hidden');
         renderOwnerDashboard();
@@ -1079,9 +1273,6 @@ function getOrCreateSheet(ss, name, headers) {
       lucide.createIcons();
     }
 
-    /**
-     * VISITOR VIEW RENDERING
-     */
     function renderVisitorStorefront() {
       const store = getCurrentStore();
       document.getElementById('store-cover-banner').style.backgroundColor = store.color;
@@ -1091,7 +1282,6 @@ function getOrCreateSheet(ss, name, headers) {
       document.getElementById('btn-open-cart-top').style.backgroundColor = store.color;
       document.getElementById('floating-cart-btn').style.backgroundColor = store.color;
 
-      // Show "Sincronizado con inventario en vivo" badge if Sheets URL is configured
       const liveBadge = document.getElementById('public-sheets-live-badge');
       if (store.sheetsUrl && store.sheetsUrl.trim() !== '') {
         liveBadge.classList.remove('hidden');
@@ -1099,7 +1289,6 @@ function getOrCreateSheet(ss, name, headers) {
         liveBadge.classList.add('hidden');
       }
 
-      // Render Category Filter Pills
       const tabsContainer = document.getElementById('public-category-tabs');
       const allCategories = ['Todas', ...store.categories];
       tabsContainer.innerHTML = allCategories.map(cat => {
@@ -1116,7 +1305,6 @@ function getOrCreateSheet(ss, name, headers) {
         `;
       }).join('');
 
-      // Filter products
       const filteredProducts = store.products.filter(p => {
         const matchesCat = appState.selectedCategory === 'Todas' || p.category === appState.selectedCategory;
         const matchesSearch = p.name.toLowerCase().includes(appState.searchQuery.toLowerCase()) ||
@@ -1187,14 +1375,10 @@ function getOrCreateSheet(ss, name, headers) {
       renderVisitorStorefront();
     }
 
-    /**
-     * OWNER DASHBOARD RENDERING
-     */
     function renderOwnerDashboard() {
       const store = getCurrentStore();
       document.getElementById('owner-share-url').textContent = getShareableUrl(store.id);
 
-      // Populate Identity form
       tempLogoImage = store.logo;
       document.getElementById('admin-logo-preview').src = store.logo;
       document.getElementById('admin-store-name').value = store.name;
@@ -1204,11 +1388,8 @@ function getOrCreateSheet(ss, name, headers) {
       document.getElementById('admin-color-hex').textContent = store.color;
       document.getElementById('admin-store-currency').value = store.currency || 'S/';
 
-      // Populate Google Sheets URL & Orders Log
       document.getElementById('admin-sheets-url').value = store.sheetsUrl || '';
       renderAdminOrders();
-
-      // Populate Categories list & select dropdown
       renderAdminCategories();
       renderAdminProducts();
     }
@@ -1369,9 +1550,6 @@ function getOrCreateSheet(ss, name, headers) {
       }).join('');
     }
 
-    /**
-     * GOOGLE SHEETS SYNC FUNCTIONS (GET & POST)
-     */
     async function syncCatalogFromSheets() {
       const store = getCurrentStore();
       const url = (store.sheetsUrl || '').trim();
@@ -1392,7 +1570,6 @@ function getOrCreateSheet(ss, name, headers) {
             return;
           }
 
-          // Merge or replace products from Google Sheets
           data.products.forEach(sheetProd => {
             const existing = store.products.find(p => p.id === sheetProd.id || p.name.toLowerCase() === sheetProd.name.toLowerCase());
             if (existing) {
@@ -1425,7 +1602,6 @@ function getOrCreateSheet(ss, name, headers) {
           throw new Error('Formato de respuesta inesperado');
         }
       } catch (err) {
-        console.error('Error syncing from Sheets:', err);
         showBanner('No se pudo leer desde Google Sheets. Verifica que la implementación tenga acceso para "Cualquier usuario".', 'error');
       }
     }
@@ -1439,7 +1615,6 @@ function getOrCreateSheet(ss, name, headers) {
       }
 
       showBanner('Subiendo catálogo actual a la hoja "Inventario" de Google Sheets...', 'info');
-      // Avoid sending huge base64 data URLs to Sheets cells (Sheets has a 50k char limit per cell)
       const sanitizedProducts = store.products.map(p => ({
         id: p.id,
         name: p.name,
@@ -1463,7 +1638,6 @@ function getOrCreateSheet(ss, name, headers) {
         });
         showBanner('Catálogo enviado a Google Sheets. Revisa la pestaña "Inventario" en tu hoja de cálculo.', 'success');
       } catch (err) {
-        console.error('Error pushing catalog:', err);
         showBanner('Ocurrió un error al enviar el catálogo a Google Sheets.', 'error');
       }
     }
@@ -1482,14 +1656,10 @@ function getOrCreateSheet(ss, name, headers) {
         });
         return true;
       } catch (err) {
-        console.error('Error sending order to Sheets:', err);
         return false;
       }
     }
 
-    /**
-     * OWNER ACTIONS
-     */
     function deleteCategory(catName) {
       const store = getCurrentStore();
       store.categories = store.categories.filter(c => c !== catName);
@@ -1522,9 +1692,6 @@ function getOrCreateSheet(ss, name, headers) {
       showBanner(`Producto "${target ? target.name : ''}" eliminado del catálogo.`, 'info');
     }
 
-    /**
-     * AI DESCRIPTION ASSISTANT (Smart commercial copywriter)
-     */
     function generateEnhancedDescription() {
       const name = document.getElementById('prod-name').value.trim();
       const category = document.getElementById('prod-category').value;
@@ -1541,14 +1708,10 @@ function getOrCreateSheet(ss, name, headers) {
         `⭐ Lleva tu experiencia al siguiente nivel con ${name}. ${currentDesc ? currentDesc + '.' : 'Diseñado pensando en cada detalle para superar tus expectativas.'} Disponible para entrega rápida.`
       ];
 
-      const chosen = templates[Math.floor(Math.random() * templates.length)];
-      document.getElementById('prod-description').value = chosen;
+      document.getElementById('prod-description').value = templates[Math.floor(Math.random() * templates.length)];
       showBanner('Descripción optimizada comercialmente con IA.', 'success');
     }
 
-    /**
-     * SHOPPING CART & WHATSAPP ORDERING
-     */
     function addToCart(productId) {
       const store = getCurrentStore();
       const product = store.products.find(p => p.id === productId);
@@ -1589,7 +1752,6 @@ function getOrCreateSheet(ss, name, headers) {
 
     function updateCartUI() {
       const store = getCurrentStore();
-      // Filter out items that might belong to another store if user switched stores
       appState.cart = appState.cart.filter(item => store.products.some(p => p.id === item.productId));
 
       const totalItems = appState.cart.reduce((sum, item) => sum + item.qty, 0);
@@ -1646,7 +1808,6 @@ function getOrCreateSheet(ss, name, headers) {
       document.getElementById('cart-badge-top').textContent = totalItems;
       document.getElementById('cart-total-amount').textContent = `${store.currency} ${totalAmount.toFixed(2)}`;
 
-      // Mobile floating button visibility
       const floatingBtn = document.getElementById('floating-cart-btn');
       if (totalItems > 0 && appState.role === 'visitor') {
         floatingBtn.classList.remove('hidden');
@@ -1663,18 +1824,14 @@ function getOrCreateSheet(ss, name, headers) {
       const backdrop = document.getElementById('cart-drawer-backdrop');
       const drawer = document.getElementById('cart-drawer');
       backdrop.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        drawer.classList.remove('translate-x-full');
-      });
+      requestAnimationFrame(() => drawer.classList.remove('translate-x-full'));
     }
 
     function closeCartDrawer() {
       const backdrop = document.getElementById('cart-drawer-backdrop');
       const drawer = document.getElementById('cart-drawer');
       drawer.classList.add('translate-x-full');
-      setTimeout(() => {
-        backdrop.classList.add('hidden');
-      }, 280);
+      setTimeout(() => backdrop.classList.add('hidden'), 280);
     }
 
     async function checkoutViaWhatsApp() {
@@ -1697,7 +1854,6 @@ function getOrCreateSheet(ss, name, headers) {
         return;
       }
 
-      // Build order lines and deduct local stock
       let total = 0;
       const orderItems = [];
       const lines = appState.cart.map(item => {
@@ -1732,7 +1888,6 @@ function getOrCreateSheet(ss, name, headers) {
         syncStatus: hasSheets ? 'Enviado a Google Sheets' : 'Registrado localmente'
       };
 
-      // Send to Google Sheets in background if configured
       if (hasSheets) {
         const sent = await sendOrderToGoogleSheets(store.sheetsUrl.trim(), orderRecord);
         if (!sent) orderRecord.syncStatus = 'Registrado localmente';
@@ -1758,14 +1913,12 @@ function getOrCreateSheet(ss, name, headers) {
       const cleanPhone = (store.whatsapp || '').replace(/\D/g, '');
       const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 
-      // Clear cart, persist updated stock & refresh UI
       appState.cart = [];
       saveState();
       closeCartDrawer();
       renderVisitorStorefront();
       updateCartUI();
 
-      // Show confirmation banner with direct link (works both automatically and if popup blocker intervenes)
       const syncMsg = hasSheets ? ' y enviado a Google Sheets' : '';
       showBanner(
         `<strong>¡Pedido ${orderCode} registrado${syncMsg}!</strong> Stock actualizado y listo para enviar por WhatsApp.`,
@@ -1776,20 +1929,29 @@ function getOrCreateSheet(ss, name, headers) {
          </a>`
       );
 
-      // Attempt opening WhatsApp automatically
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     }
 
-    /**
-     * EVENT LISTENERS SETUP
-     */
     function bindEvents() {
-      // Role Switcher
+      // Role Switcher with Phase 3 Ownership Validation
       document.getElementById('role-visitor-btn').addEventListener('click', () => {
         appState.role = 'visitor';
         renderRoleUI();
       });
+
       document.getElementById('role-owner-btn').addEventListener('click', () => {
+        const store = getCurrentStore();
+        if (fbDb && store && store.ownerUid) {
+          if (!currentUser) {
+            document.getElementById('auth-modal-backdrop').classList.remove('hidden');
+            showBanner('Esta tienda tiene dueño asignado. Inicia sesión con tu cuenta para editarla.', 'info');
+            return;
+          }
+          if (currentUser.uid !== store.ownerUid) {
+            showBanner('No eres el propietario de esta tienda. Solo puedes verla como visitante.', 'warning');
+            return;
+          }
+        }
         appState.role = 'owner';
         renderRoleUI();
       });
@@ -1804,7 +1966,7 @@ function getOrCreateSheet(ss, name, headers) {
         showBanner(`Cambiaste al perfil de "${getCurrentStore().name}".`, 'info');
       });
 
-      // New Store Panel Toggle & Creation
+      // New Store Panel & Creation
       document.getElementById('btn-new-store').addEventListener('click', () => {
         document.getElementById('new-store-panel').classList.remove('hidden');
         document.getElementById('new-store-name').focus();
@@ -1812,7 +1974,8 @@ function getOrCreateSheet(ss, name, headers) {
       document.getElementById('close-new-store-btn').addEventListener('click', () => {
         document.getElementById('new-store-panel').classList.add('hidden');
       });
-      document.getElementById('create-store-form').addEventListener('submit', (e) => {
+
+      document.getElementById('create-store-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = document.getElementById('new-store-name').value.trim();
         const whatsapp = document.getElementById('new-store-whatsapp').value.trim().replace(/\D/g, '');
@@ -1821,6 +1984,8 @@ function getOrCreateSheet(ss, name, headers) {
         const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(100 + Math.random() * 899);
         appState.stores[slug] = {
           id: slug,
+          ownerUid: currentUser ? currentUser.uid : null,
+          ownerEmail: currentUser ? currentUser.email : null,
           name,
           bio: '¡Bienvenidos a nuestra tienda virtual! Haz tu pedido fácil y rápido.',
           whatsapp,
@@ -1836,7 +2001,7 @@ function getOrCreateSheet(ss, name, headers) {
         appState.activeStoreId = slug;
         appState.role = 'owner';
         appState.selectedCategory = 'Todas';
-        saveState();
+        await saveState(slug);
 
         document.getElementById('create-store-form').reset();
         document.getElementById('new-store-panel').classList.add('hidden');
@@ -1845,13 +2010,103 @@ function getOrCreateSheet(ss, name, headers) {
         showBanner(`¡Tienda "${name}" creada! Ya puedes arrastrar tu logo y agregar productos.`, 'success');
       });
 
-      // Public Search
+      // Auth Modal Events (Phase 3)
+      const authBackdrop = document.getElementById('auth-modal-backdrop');
+      document.getElementById('btn-open-auth-modal').addEventListener('click', () => {
+        if (!fbAuth) {
+          document.getElementById('firebase-modal-backdrop').classList.remove('hidden');
+          showBanner('Conecta primero Firebase para activar el inicio de sesión de dueños.', 'info');
+          return;
+        }
+        authBackdrop.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-auth-modal').addEventListener('click', () => authBackdrop.classList.add('hidden'));
+      authBackdrop.addEventListener('click', (e) => {
+        if (e.target.id === 'auth-modal-backdrop') authBackdrop.classList.add('hidden');
+      });
+
+      document.getElementById('firebase-auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!fbAuth) return;
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        try {
+          await fbAuth.signInWithEmailAndPassword(email, password);
+          authBackdrop.classList.add('hidden');
+          showBanner(`Sesión iniciada como ${email}.`, 'success');
+        } catch (err) {
+          showBanner('No se pudo iniciar sesión. Verifica correo y contraseña.', 'error');
+        }
+      });
+
+      document.getElementById('btn-firebase-register').addEventListener('click', async () => {
+        if (!fbAuth) return;
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        if (!email || password.length < 6) {
+          showBanner('Ingresa un correo válido y una contraseña de al menos 6 caracteres.', 'warning');
+          return;
+        }
+        try {
+          await fbAuth.createUserWithEmailAndPassword(email, password);
+          authBackdrop.classList.add('hidden');
+          showBanner(`Cuenta creada para ${email}. Ya puedes crear o administrar tu tienda.`, 'success');
+        } catch (err) {
+          showBanner('Error al registrar cuenta: ' + (err.message || 'intenta nuevamente'), 'error');
+        }
+      });
+
+      document.getElementById('btn-firebase-logout').addEventListener('click', async () => {
+        if (!fbAuth) return;
+        await fbAuth.signOut();
+        appState.role = 'visitor';
+        authBackdrop.classList.add('hidden');
+        renderRoleUI();
+        showBanner('Sesión cerrada.', 'info');
+      });
+
+      // Firebase Config Modal Events (Phase 3)
+      const fbBackdrop = document.getElementById('firebase-modal-backdrop');
+      document.getElementById('btn-open-firebase-modal').addEventListener('click', () => {
+        document.getElementById('firebase-config-textarea').value = localStorage.getItem(FB_CONFIG_KEY) || '';
+        fbBackdrop.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-firebase-modal').addEventListener('click', () => fbBackdrop.classList.add('hidden'));
+      fbBackdrop.addEventListener('click', (e) => {
+        if (e.target.id === 'firebase-modal-backdrop') fbBackdrop.classList.add('hidden');
+      });
+
+      document.getElementById('btn-save-firebase-config').addEventListener('click', () => {
+        const raw = document.getElementById('firebase-config-textarea').value;
+        try {
+          parseFirebaseConfigInput(raw);
+          localStorage.setItem(FB_CONFIG_KEY, raw.trim());
+          fbBackdrop.classList.add('hidden');
+          initFirebaseFromStorage();
+          showBanner('Configuración de Firebase guardada. Sincronización en la nube activa.', 'success');
+        } catch (err) {
+          showBanner('Configuración inválida. Revisa que contenga apiKey, authDomain y projectId.', 'error');
+        }
+      });
+
+      document.getElementById('btn-clear-firebase-config').addEventListener('click', () => {
+        localStorage.removeItem(FB_CONFIG_KEY);
+        if (unsubscribeStoresListener) {
+          unsubscribeStoresListener();
+          unsubscribeStoresListener = null;
+        }
+        fbBackdrop.classList.add('hidden');
+        initFirebaseFromStorage();
+        renderRoleUI();
+        showBanner('Firebase desconectado. Trabajando en Modo Local.', 'info');
+      });
+
+      // Public Search & Share Links
       document.getElementById('public-search-input').addEventListener('input', (e) => {
         appState.searchQuery = e.target.value;
         renderVisitorStorefront();
       });
 
-      // Copy Shareable Links
       document.getElementById('btn-copy-public-link').addEventListener('click', () => {
         copyToClipboard(getShareableUrl(appState.activeStoreId), 'Enlace de la tienda copiado al portapapeles.');
       });
@@ -1859,7 +2114,7 @@ function getOrCreateSheet(ss, name, headers) {
         copyToClipboard(getShareableUrl(appState.activeStoreId), 'Enlace público copiado. ¡Compártelo en tus redes!');
       });
 
-      // Owner Tabs Navigation
+      // Owner Tabs
       document.querySelectorAll('.owner-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const targetTab = btn.dataset.ownerTab;
@@ -1875,7 +2130,7 @@ function getOrCreateSheet(ss, name, headers) {
         });
       });
 
-      // Google Sheets Tab Actions & Script Modal
+      // Google Sheets Events
       document.getElementById('sheets-url-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const store = getCurrentStore();
@@ -1898,9 +2153,7 @@ function getOrCreateSheet(ss, name, headers) {
         scriptBackdrop.classList.remove('hidden');
         lucide.createIcons();
       });
-      document.getElementById('btn-close-script-modal').addEventListener('click', () => {
-        scriptBackdrop.classList.add('hidden');
-      });
+      document.getElementById('btn-close-script-modal').addEventListener('click', () => scriptBackdrop.classList.add('hidden'));
       scriptBackdrop.addEventListener('click', (e) => {
         if (e.target.id === 'script-modal-backdrop') scriptBackdrop.classList.add('hidden');
       });
@@ -1908,7 +2161,7 @@ function getOrCreateSheet(ss, name, headers) {
         copyToClipboard(GOOGLE_APPS_SCRIPT_TEMPLATE, 'Código Apps Script copiado. Pégalo en Extensiones > Apps Script de tu Google Sheet.');
       });
 
-      // Logo Drag & Drop + File Input
+      // Logo Drag & Drop
       const logoDropzone = document.getElementById('logo-dropzone');
       const logoInput = document.getElementById('logo-file-input');
       logoDropzone.addEventListener('click', () => logoInput.click());
@@ -1916,32 +2169,26 @@ function getOrCreateSheet(ss, name, headers) {
         e.preventDefault();
         logoDropzone.classList.add('border-indigo-500', 'bg-indigo-50/50');
       });
-      logoDropzone.addEventListener('dragleave', () => {
-        logoDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
-      });
+      logoDropzone.addEventListener('dragleave', () => logoDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50'));
       logoDropzone.addEventListener('drop', (e) => {
         e.preventDefault();
         logoDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
-        const file = e.dataTransfer.files[0];
-        processImageFile(file, 300, (dataUrl) => {
+        processImageFile(e.dataTransfer.files[0], 300, (dataUrl) => {
           tempLogoImage = dataUrl;
           document.getElementById('admin-logo-preview').src = dataUrl;
         });
       });
       logoInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        processImageFile(file, 300, (dataUrl) => {
+        processImageFile(e.target.files[0], 300, (dataUrl) => {
           tempLogoImage = dataUrl;
           document.getElementById('admin-logo-preview').src = dataUrl;
         });
       });
 
-      // Brand Color Live Hex Preview
       document.getElementById('admin-store-color').addEventListener('input', (e) => {
         document.getElementById('admin-color-hex').textContent = e.target.value;
       });
 
-      // Save Store Settings Form
       document.getElementById('store-settings-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const store = getCurrentStore();
@@ -1957,7 +2204,6 @@ function getOrCreateSheet(ss, name, headers) {
         showBanner('Configuración de tu tienda guardada correctamente.', 'success');
       });
 
-      // Add Category Form
       document.getElementById('add-category-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const input = document.getElementById('new-category-name');
@@ -1976,7 +2222,7 @@ function getOrCreateSheet(ss, name, headers) {
         showBanner(`Categoría "${catName}" agregada.`, 'success');
       });
 
-      // Product Image Drag & Drop + Visual Filter Sliders
+      // Product Drag & Drop + Filters
       const prodDropzone = document.getElementById('product-dropzone');
       const prodInput = document.getElementById('product-file-input');
       const prodPreview = document.getElementById('product-image-preview');
@@ -2005,30 +2251,24 @@ function getOrCreateSheet(ss, name, headers) {
         e.preventDefault();
         prodDropzone.classList.add('border-indigo-500', 'bg-indigo-50/50');
       });
-      prodDropzone.addEventListener('dragleave', () => {
-        prodDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
-      });
+      prodDropzone.addEventListener('dragleave', () => prodDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50'));
       prodDropzone.addEventListener('drop', (e) => {
         e.preventDefault();
         prodDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
-        const file = e.dataTransfer.files[0];
-        processImageFile(file, 650, (dataUrl) => {
+        processImageFile(e.dataTransfer.files[0], 650, (dataUrl) => {
           tempProductImage = dataUrl;
           prodPreview.src = dataUrl;
         });
       });
       prodInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        processImageFile(file, 650, (dataUrl) => {
+        processImageFile(e.target.files[0], 650, (dataUrl) => {
           tempProductImage = dataUrl;
           prodPreview.src = dataUrl;
         });
       });
 
-      // AI Description Button
       document.getElementById('btn-ai-description').addEventListener('click', generateEnhancedDescription);
 
-      // Add Product Form Submit
       document.getElementById('add-product-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const store = getCurrentStore();
@@ -2056,7 +2296,6 @@ function getOrCreateSheet(ss, name, headers) {
         store.products.unshift(newProd);
         saveState();
 
-        // Reset form
         e.target.reset();
         tempProductImage = 'https://placehold.co/600x400/e2e8f0/64748b?text=Producto';
         prodPreview.src = 'https://placehold.co/600x400/e2e8f0/64748b?text=Arrastra+tu+foto+aquí';
@@ -2066,7 +2305,7 @@ function getOrCreateSheet(ss, name, headers) {
         showBanner(`Producto "${newProd.name}" publicado en tu catálogo.`, 'success');
       });
 
-      // Cart Drawer Controls
+      // Cart Drawer Events
       document.getElementById('btn-open-cart-top').addEventListener('click', openCartDrawer);
       document.getElementById('floating-cart-btn').addEventListener('click', openCartDrawer);
       document.getElementById('btn-close-cart').addEventListener('click', closeCartDrawer);
@@ -2076,12 +2315,12 @@ function getOrCreateSheet(ss, name, headers) {
       document.getElementById('btn-checkout-whatsapp').addEventListener('click', checkoutViaWhatsApp);
     }
 
-    // Boot Application
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       bindEvents();
       renderStoreSelector();
       renderRoleUI();
+      initFirebaseFromStorage();
     });
   </script>
 </body>
