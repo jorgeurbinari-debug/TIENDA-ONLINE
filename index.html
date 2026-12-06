@@ -928,7 +928,18 @@ function getOrCreateSheet(ss, name, headers) {
       }
     };
 
+// 1. Pega aquí UNA SOLA VEZ las credenciales de tu proyecto Firebase (creado con tu Gmail)
+    const FIXED_FIREBASE_CONFIG = {
+      apiKey: "TU_API_KEY",
+      authDomain: "TU_PROYECTO.firebaseapp.com",
+      projectId: "TU_PROYECTO",
+      storageBucket: "TU_PROYECTO.appspot.com",
+      messagingSenderId: "TU_SENDER_ID",
+      appId: "TU_APP_ID"
+    };
+
     const STORAGE_KEY = 'tiendasocial_phase3_data_v1';
+    const FB_CONFIG_KEY = 'tiendasocial_firebase_config_v1';
 
     let appState = {
       stores: {},
@@ -947,13 +958,28 @@ function getOrCreateSheet(ss, name, headers) {
     let tempProductImage = 'https://placehold.co/600x400/e2e8f0/64748b?text=Producto';
     let tempLogoImage = '';
 
-    function isMasterAdmin() {
+    function hasFixedFirebaseConfig() {
       return Boolean(
-        currentUser &&
-        currentUser.email &&
-        MASTER_ADMIN_EMAIL &&
-        currentUser.email.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase()
+        FIXED_FIREBASE_CONFIG &&
+        FIXED_FIREBASE_CONFIG.apiKey &&
+        !String(FIXED_FIREBASE_CONFIG.apiKey).startsWith("TU_")
       );
+    }
+
+    function setCloudBadgeStatus(mode) {
+      const badge = document.getElementById('cloud-status-badge');
+      if (!badge) return;
+
+      if (mode === 'active') {
+        badge.textContent = 'Firebase Activo';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+      } else if (mode === 'error') {
+        badge.textContent = 'Error Firebase';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      } else {
+        badge.textContent = 'Modo Local';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
     }
 
     function getCurrentStore() {
@@ -962,8 +988,7 @@ function getOrCreateSheet(ss, name, headers) {
 
     function canCurrentUserManageStore(store) {
       if (!store) return false;
-      if (isMasterAdmin()) return true;
-      // Si Firebase está activo y la tienda tiene dueño asignado, validar propiedad
+      // If Firebase is connected and the store has an assigned ownerUid, enforce ownership
       if (fbDb && store.ownerUid) {
         return Boolean(currentUser && currentUser.uid === store.ownerUid);
       }
@@ -1013,30 +1038,82 @@ function getOrCreateSheet(ss, name, headers) {
       const storeToSync = appState.stores[targetId];
       if (fbDb && storeToSync && canCurrentUserManageStore(storeToSync)) {
         try {
-          if (!storeToSync.ownerUid && currentUser && !isMasterAdmin()) {
+          if (!storeToSync.ownerUid && currentUser) {
             storeToSync.ownerUid = currentUser.uid;
-            storeToSync.ownerEmail = currentUser.email;
           }
           await fbDb.collection('stores').doc(storeToSync.id).set(storeToSync, { merge: true });
         } catch (err) {
           console.error('Firestore sync error:', err);
-          showBanner('Guardado local listo; revisa las reglas de Firestore para sincronizar en la nube.', 'warning');
+          showBanner('Guardado local realizado; revisa permisos de Firestore para sincronizar en la nube.', 'warning');
         }
       }
     }
 
-    function initFixedFirebase() {
-      const badge = document.getElementById('cloud-status-badge');
-      const isConfigured = FIXED_FIREBASE_CONFIG &&
-        FIXED_FIREBASE_CONFIG.apiKey &&
-        !FIXED_FIREBASE_CONFIG.apiKey.startsWith('TU_');
+    function parseFirebaseConfigInput(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) throw new Error('Configuración vacía');
+      try {
+        return JSON.parse(trimmed);
+      } catch (_) {
+        const match = trimmed.match(/\{[\s\S]*\}/);
+        if (!match) throw new Error('Formato no reconocido');
+        return (new Function('return (' + match[0] + ')'))();
+      }
+    }
 
-      if (!isConfigured) {
-        fbAuth = null;
-        fbDb = null;
-        currentUser = null;
-        badge.textContent = 'Modo Local';
-        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+    function attachFirebaseListeners() {
+      if (!fbAuth || !fbDb) return;
+
+      // Escucha sesión del dueño
+      fbAuth.onAuthStateChanged((user) => {
+        currentUser = user;
+        if (!currentUser && appState.role === 'owner') {
+          const store = getCurrentStore();
+          if (store && store.ownerUid) {
+            appState.role = 'visitor';
+          }
+        }
+        renderAuthUI();
+        renderRoleUI();
+      });
+
+      if (unsubscribeStoresListener) {
+        unsubscribeStoresListener();
+        unsubscribeStoresListener = null;
+      }
+
+      // Escucha tiendas en Firestore
+      unsubscribeStoresListener = fbDb.collection("stores").onSnapshot((snapshot) => {
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          if (data && data.id) {
+            appState.stores[data.id] = {
+              ...data,
+              categories: Array.isArray(data.categories) ? data.categories : [],
+              products: Array.isArray(data.products) ? data.products : [],
+              orders: Array.isArray(data.orders) ? data.orders : []
+            };
+          }
+        });
+
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            stores: appState.stores,
+            activeStoreId: appState.activeStoreId
+          }));
+        } catch (_) {}
+
+        renderStoreSelector();
+        renderRoleUI();
+      }, (err) => {
+        console.error('Firestore listener error:', err);
+      });
+    }
+
+    function initFirebaseFixed() {
+      if (!FIXED_FIREBASE_CONFIG.apiKey || FIXED_FIREBASE_CONFIG.apiKey.startsWith("TU_")) {
+        // Si aún no pegaste tus claves, funciona en Modo Local sin romper la app
+        setCloudBadgeStatus('local');
         renderAuthUI();
         return;
       }
@@ -1045,57 +1122,49 @@ function getOrCreateSheet(ss, name, headers) {
         if (!firebase.apps.length) {
           firebase.initializeApp(FIXED_FIREBASE_CONFIG);
         }
+
         fbAuth = firebase.auth();
         fbDb = firebase.firestore();
+        setCloudBadgeStatus('active');
+        attachFirebaseListeners();
+      } catch (err) {
+        console.error('Fixed Firebase init failed:', err);
+        fbAuth = null;
+        fbDb = null;
+        setCloudBadgeStatus('error');
+        renderAuthUI();
+        showBanner('No se pudo inicializar Firebase con las credenciales fijas. Revisa FIXED_FIREBASE_CONFIG.', 'error');
+      }
+    }
 
-        badge.textContent = 'Nube Activa';
-        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+    function initFirebaseFromStorage() {
+      if (hasFixedFirebaseConfig()) {
+        initFirebaseFixed();
+        return;
+      }
 
-        fbAuth.onAuthStateChanged((user) => {
-          currentUser = user;
-          if (!currentUser && appState.role === 'owner') {
-            const store = getCurrentStore();
-            if (store && store.ownerUid) {
-              appState.role = 'visitor';
-            }
-          }
-          renderAuthUI();
-          renderRoleUI();
-        });
+      const rawCfg = localStorage.getItem(FB_CONFIG_KEY);
+      if (!rawCfg) {
+        fbAuth = null;
+        fbDb = null;
+        currentUser = null;
+        initFirebaseFixed();
+        return;
+      }
 
-        if (unsubscribeStoresListener) unsubscribeStoresListener();
-        unsubscribeStoresListener = fbDb.collection('stores').onSnapshot((snapshot) => {
-          snapshot.forEach((doc) => {
-            const cloudStore = doc.data();
-            if (cloudStore && cloudStore.id) {
-              appState.stores[cloudStore.id] = {
-                ...cloudStore,
-                categories: Array.isArray(cloudStore.categories) ? cloudStore.categories : [],
-                products: Array.isArray(cloudStore.products) ? cloudStore.products : [],
-                orders: Array.isArray(cloudStore.orders) ? cloudStore.orders : []
-              };
-            }
-          });
-
-          const urlParams = new URLSearchParams(window.location.search);
-          const storeParam = urlParams.get('tienda');
-          if (storeParam && appState.stores[storeParam]) {
-            appState.activeStoreId = storeParam;
-          }
-
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            stores: appState.stores,
-            activeStoreId: appState.activeStoreId
-          }));
-          renderStoreSelector();
-          renderRoleUI();
-        }, (err) => {
-          console.error('Firestore listener error:', err);
-        });
+      try {
+        const cfg = parseFirebaseConfigInput(rawCfg);
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        setCloudBadgeStatus('active');
+        attachFirebaseListeners();
       } catch (err) {
         console.error('Firebase init failed:', err);
-        badge.textContent = 'Modo Local';
-        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        setCloudBadgeStatus('error');
+        showBanner('No se pudo inicializar Firebase. Revisa tu configuración.', 'error');
       }
     }
 
@@ -2267,7 +2336,10 @@ function getOrCreateSheet(ss, name, headers) {
       bindEvents();
       renderStoreSelector();
       renderRoleUI();
-      initFixedFirebase();
+      initFirebaseFixed();
+      if (!hasFixedFirebaseConfig()) {
+        initFirebaseFromStorage();
+      }
     });
   </script>
 </body>
