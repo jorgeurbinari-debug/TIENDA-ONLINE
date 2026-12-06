@@ -76,16 +76,10 @@
           Modo Local
         </span>
 
-        <button id="btn-open-firebase-modal"
-          class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-700 inline-flex items-center gap-1 transition">
-          <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i>
-          <span class="hidden sm:inline">Firebase</span>
-        </button>
-
         <button id="btn-open-auth-modal"
           class="bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 inline-flex items-center gap-1 transition">
           <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-          <span id="auth-user-label">Iniciar sesión</span>
+          <span id="auth-user-label">Cuenta Dueño</span>
         </button>
 
         <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
@@ -217,7 +211,12 @@
     <div id="owner-view" class="hidden space-y-6">
       <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Panel de Administración</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Panel de Administración</span>
+            <span id="admin-master-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
+              Admin General
+            </span>
+          </div>
           <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Gestiona tu tienda virtual</h1>
           <p class="text-sm text-slate-500">Configura tu identidad, ordena tus categorías y publica tus productos.</p>
         </div>
@@ -560,7 +559,7 @@
     </div>
   </main>
 
-  <!-- MODAL PHASE 3: AUTHENTICATION (LOGIN / REGISTER OWNER) -->
+  <!-- MODAL: OWNER ACCOUNT (LOGIN / REGISTER STORE OWNER) -->
   <div id="auth-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -568,7 +567,7 @@
           <span class="bg-indigo-600 text-white p-1.5 rounded-lg">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
           </span>
-          <h3 class="text-base font-extrabold text-slate-900">Cuenta de Dueño (Fase 3)</h3>
+          <h3 class="text-base font-extrabold text-slate-900">Acceso de Dueño de Tienda</h3>
         </div>
         <button id="btn-close-auth-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -606,73 +605,19 @@
             </button>
             <button type="button" id="btn-firebase-register"
               class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition">
-              Crear cuenta
+              Registrarme
             </button>
           </div>
         </form>
 
         <p class="text-xs text-slate-500 leading-relaxed">
-          Si creas una tienda estando autenticado, quedará vinculada a tu usuario para que solo tú puedas editarla desde cualquier dispositivo.
+          Inicia sesión o regístrate con tu correo para crear y administrar tu propia tienda virtual en la nube de forma segura.
         </p>
       </div>
     </div>
   </div>
 
-  <!-- MODAL PHASE 3: FIREBASE CLOUD CONFIG -->
-  <div id="firebase-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div class="flex items-center gap-2">
-          <span class="bg-sky-600 text-white p-1.5 rounded-lg">
-            <i data-lucide="cloud" class="w-4 h-4"></i>
-          </span>
-          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Conectar Firebase (Auth + Firestore)</h3>
-        </div>
-        <button id="btn-close-firebase-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-sm">
-        <p class="text-xs sm:text-sm text-slate-600">
-          Pega aquí tu objeto <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono">firebaseConfig</code> (en formato JSON o JS) para activar cuentas de dueños y guardado en la nube.
-        </p>
-
-        <textarea id="firebase-config-textarea" rows="6"
-          placeholder='{"apiKey":"AIza...","authDomain":"tu-app.firebaseapp.com","projectId":"tu-app","storageBucket":"tu-app.appspot.com","messagingSenderId":"...","appId":"..."}'
-          class="w-full p-3.5 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
-
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" id="btn-clear-firebase-config"
-            class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
-            Desconectar (Volver a Modo Local)
-          </button>
-          <button type="button" id="btn-save-firebase-config"
-            class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition shadow-xs">
-            Guardar y conectar Firebase
-          </button>
-        </div>
-
-        <details class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-          <summary class="cursor-pointer text-xs font-bold text-slate-700">Ver reglas recomendadas de Firestore</summary>
-          <pre class="mt-2.5 bg-slate-900 text-sky-300 p-3 rounded-lg text-xs font-mono overflow-x-auto">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /stores/{storeId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null &&
-        (resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid);
-      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
-    }
-  }
-}</pre>
-        </details>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PHASE 2: GOOGLE APPS SCRIPT -->
+  <!-- MODAL: GOOGLE APPS SCRIPT -->
   <div id="script-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
     <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -775,11 +720,28 @@ service cloud.firestore {
 
   <!-- FOOTER -->
   <footer class="border-t border-slate-200 bg-white mt-12 py-6 px-4 text-center text-xs text-slate-500">
-    <p>Prototipo Fase 3 — Plataforma Multi-Tienda Virtual con Firebase (Auth + Firestore) y Google Sheets lista para GitHub Pages.</p>
+    <p>TiendaSocial — Plataforma Multi-Tienda Virtual conectada en la nube con Google Sheets.</p>
   </footer>
 
   <!-- APPLICATION LOGIC -->
   <script>
+    // ============================================================================
+    // CONFIGURACIÓN CENTRALIZADA DE FIREBASE (ADMINISTRADOR GENERAL)
+    // Pega aquí UNA SOLA VEZ las credenciales de tu proyecto Firebase (de tu Gmail).
+    // Los dueños de tiendas NO verán ni tendrán que configurar nada de Firebase.
+    // ============================================================================
+    const FIXED_FIREBASE_CONFIG = {
+      apiKey: "TU_API_KEY",
+      authDomain: "TU_PROYECTO.firebaseapp.com",
+      projectId: "TU_PROYECTO",
+      storageBucket: "TU_PROYECTO.appspot.com",
+      messagingSenderId: "TU_SENDER_ID",
+      appId: "TU_APP_ID"
+    };
+
+    // Correo del Administrador General (tú): tendrá acceso total de gestión sobre todas las tiendas
+    const MASTER_ADMIN_EMAIL = "jorgeurbinari@gmail.com";
+
     const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
 // CONECTOR GOOGLE SHEETS <-> TIENDA VIRTUAL (Code.gs)
 // Crea automáticamente las hojas "Pedidos" y "Inventario"
@@ -856,7 +818,7 @@ function doPost(e) {
 
     return ContentService
       .createTextOutput(JSON.stringify({ status: 'ok', message: 'Catálogo sincronizado' }))
-      .setMimeType(ContentService.JSON);
+      .setMimeType(ContentService.MimeType.JSON);
   }
 
   return ContentService
@@ -876,7 +838,7 @@ function getOrCreateSheet(ss, name, headers) {
     const DEFAULT_STORES = {
       'dulce-mordida': {
         id: 'dulce-mordida',
-        ownerUid: null, // null = demo open in local mode; linked automatically when claimed/created by an auth user
+        ownerUid: null,
         name: 'Dulce Mordida Pastelería',
         bio: 'Postres artesanales horneados cada mañana. Entregas rápidas y pedidos personalizados.',
         whatsapp: '51987654321',
@@ -967,7 +929,6 @@ function getOrCreateSheet(ss, name, headers) {
     };
 
     const STORAGE_KEY = 'tiendasocial_phase3_data_v1';
-    const FB_CONFIG_KEY = 'tiendasocial_firebase_config_v1';
 
     let appState = {
       stores: {},
@@ -986,13 +947,23 @@ function getOrCreateSheet(ss, name, headers) {
     let tempProductImage = 'https://placehold.co/600x400/e2e8f0/64748b?text=Producto';
     let tempLogoImage = '';
 
+    function isMasterAdmin() {
+      return Boolean(
+        currentUser &&
+        currentUser.email &&
+        MASTER_ADMIN_EMAIL &&
+        currentUser.email.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase()
+      );
+    }
+
     function getCurrentStore() {
       return appState.stores[appState.activeStoreId] || Object.values(appState.stores)[0];
     }
 
     function canCurrentUserManageStore(store) {
       if (!store) return false;
-      // If Firebase is connected and the store has an assigned ownerUid, enforce ownership
+      if (isMasterAdmin()) return true;
+      // Si Firebase está activo y la tienda tiene dueño asignado, validar propiedad
       if (fbDb && store.ownerUid) {
         return Boolean(currentUser && currentUser.uid === store.ownerUid);
       }
@@ -1042,35 +1013,25 @@ function getOrCreateSheet(ss, name, headers) {
       const storeToSync = appState.stores[targetId];
       if (fbDb && storeToSync && canCurrentUserManageStore(storeToSync)) {
         try {
-          if (!storeToSync.ownerUid && currentUser) {
+          if (!storeToSync.ownerUid && currentUser && !isMasterAdmin()) {
             storeToSync.ownerUid = currentUser.uid;
+            storeToSync.ownerEmail = currentUser.email;
           }
           await fbDb.collection('stores').doc(storeToSync.id).set(storeToSync, { merge: true });
         } catch (err) {
           console.error('Firestore sync error:', err);
-          showBanner('Guardado local realizado; revisa permisos de Firestore para sincronizar en la nube.', 'warning');
+          showBanner('Guardado local listo; revisa las reglas de Firestore para sincronizar en la nube.', 'warning');
         }
       }
     }
 
-    function parseFirebaseConfigInput(rawText) {
-      const trimmed = rawText.trim();
-      if (!trimmed) throw new Error('Configuración vacía');
-      try {
-        return JSON.parse(trimmed);
-      } catch (_) {
-        // Allow JS object syntax like { apiKey: "...", ... }
-        const match = trimmed.match(/\{[\s\S]*\}/);
-        if (!match) throw new Error('Formato no reconocido');
-        return (new Function('return (' + match[0] + ')'))();
-      }
-    }
-
-    function initFirebaseFromStorage() {
-      const rawCfg = localStorage.getItem(FB_CONFIG_KEY);
+    function initFixedFirebase() {
       const badge = document.getElementById('cloud-status-badge');
+      const isConfigured = FIXED_FIREBASE_CONFIG &&
+        FIXED_FIREBASE_CONFIG.apiKey &&
+        !FIXED_FIREBASE_CONFIG.apiKey.startsWith('TU_');
 
-      if (!rawCfg) {
+      if (!isConfigured) {
         fbAuth = null;
         fbDb = null;
         currentUser = null;
@@ -1081,15 +1042,14 @@ function getOrCreateSheet(ss, name, headers) {
       }
 
       try {
-        const cfg = parseFirebaseConfigInput(rawCfg);
         if (!firebase.apps.length) {
-          firebase.initializeApp(cfg);
+          firebase.initializeApp(FIXED_FIREBASE_CONFIG);
         }
         fbAuth = firebase.auth();
         fbDb = firebase.firestore();
 
-        badge.textContent = 'Firebase Activo';
-        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+        badge.textContent = 'Nube Activa';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
 
         fbAuth.onAuthStateChanged((user) => {
           currentUser = user;
@@ -1116,6 +1076,13 @@ function getOrCreateSheet(ss, name, headers) {
               };
             }
           });
+
+          const urlParams = new URLSearchParams(window.location.search);
+          const storeParam = urlParams.get('tienda');
+          if (storeParam && appState.stores[storeParam]) {
+            appState.activeStoreId = storeParam;
+          }
+
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             stores: appState.stores,
             activeStoreId: appState.activeStoreId
@@ -1127,9 +1094,8 @@ function getOrCreateSheet(ss, name, headers) {
         });
       } catch (err) {
         console.error('Firebase init failed:', err);
-        badge.textContent = 'Error Firebase';
-        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
-        showBanner('No se pudo inicializar Firebase. Revisa tu configuración.', 'error');
+        badge.textContent = 'Modo Local';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
       }
     }
 
@@ -1137,15 +1103,26 @@ function getOrCreateSheet(ss, name, headers) {
       const label = document.getElementById('auth-user-label');
       const sessionBox = document.getElementById('auth-current-session-box');
       const sessionEmail = document.getElementById('auth-session-email');
+      const masterBadge = document.getElementById('admin-master-badge');
 
       if (currentUser) {
-        label.textContent = currentUser.email.split('@')[0];
+        label.textContent = isMasterAdmin()
+          ? 'Admin General'
+          : currentUser.email.split('@')[0];
         sessionBox.classList.remove('hidden');
         sessionEmail.textContent = currentUser.email;
       } else {
-        label.textContent = fbAuth ? 'Iniciar sesión' : 'Cuenta dueño';
+        label.textContent = 'Cuenta Dueño';
         sessionBox.classList.add('hidden');
         sessionEmail.textContent = '';
+      }
+
+      if (masterBadge) {
+        if (isMasterAdmin()) {
+          masterBadge.classList.remove('hidden');
+        } else {
+          masterBadge.classList.add('hidden');
+        }
       }
     }
 
@@ -1297,7 +1274,7 @@ function getOrCreateSheet(ss, name, headers) {
           ? `background-color: ${store.color}; color: #ffffff; border-color: ${store.color};`
           : `background-color: #ffffff; color: #334155; border-color: #e2e8f0;`;
         return `
-          <button onclick="selectPublicCategory('${cat.replace(/'/g, "\\'")}')"
+          <button onclick="selectPublicCategory('${cat.replace(/'/g, "\'")}')"
             style="${activeStyle}"
             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border whitespace-nowrap transition shadow-2xs">
             ${cat}
@@ -1415,7 +1392,7 @@ function getOrCreateSheet(ss, name, headers) {
               <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
             <span class="text-slate-300">|</span>
-            <button type="button" onclick="deleteCategory('${cat.replace(/'/g, "\\'")}')"
+            <button type="button" onclick="deleteCategory('${cat.replace(/'/g, "\'")}')"
               class="text-slate-400 hover:text-rose-600 transition p-0.5" title="Eliminar categoría">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
@@ -1873,7 +1850,8 @@ function getOrCreateSheet(ss, name, headers) {
 
       const orderCode = 'PED-' + Math.floor(1000 + Math.random() * 9000);
       const nowStr = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
-      const itemsText = lines.join('\n');
+      const itemsText = lines.join('
+');
 
       const hasSheets = Boolean(store.sheetsUrl && store.sheetsUrl.trim());
       const orderRecord = {
@@ -1908,7 +1886,8 @@ function getOrCreateSheet(ss, name, headers) {
         ...lines,
         ``,
         `*TOTAL A PAGAR: ${store.currency} ${total.toFixed(2)}*`
-      ].filter(Boolean).join('\n');
+      ].filter(Boolean).join('
+');
 
       const cleanPhone = (store.whatsapp || '').replace(/\D/g, '');
       const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
@@ -1933,7 +1912,7 @@ function getOrCreateSheet(ss, name, headers) {
     }
 
     function bindEvents() {
-      // Role Switcher with Phase 3 Ownership Validation
+      // Role Switcher with Ownership & Master Admin Validation
       document.getElementById('role-visitor-btn').addEventListener('click', () => {
         appState.role = 'visitor';
         renderRoleUI();
@@ -1941,7 +1920,7 @@ function getOrCreateSheet(ss, name, headers) {
 
       document.getElementById('role-owner-btn').addEventListener('click', () => {
         const store = getCurrentStore();
-        if (fbDb && store && store.ownerUid) {
+        if (fbDb && store && store.ownerUid && !isMasterAdmin()) {
           if (!currentUser) {
             document.getElementById('auth-modal-backdrop').classList.remove('hidden');
             showBanner('Esta tienda tiene dueño asignado. Inicia sesión con tu cuenta para editarla.', 'info');
@@ -1968,6 +1947,11 @@ function getOrCreateSheet(ss, name, headers) {
 
       // New Store Panel & Creation
       document.getElementById('btn-new-store').addEventListener('click', () => {
+        if (fbAuth && !currentUser) {
+          document.getElementById('auth-modal-backdrop').classList.remove('hidden');
+          showBanner('Inicia sesión o regístrate con tu correo antes de crear tu tienda.', 'info');
+          return;
+        }
         document.getElementById('new-store-panel').classList.remove('hidden');
         document.getElementById('new-store-name').focus();
       });
@@ -1981,7 +1965,7 @@ function getOrCreateSheet(ss, name, headers) {
         const whatsapp = document.getElementById('new-store-whatsapp').value.trim().replace(/\D/g, '');
         if (!name || !whatsapp) return;
 
-        const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(100 + Math.random() * 899);
+        const slug = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(100 + Math.random() * 899);
         appState.stores[slug] = {
           id: slug,
           ownerUid: currentUser ? currentUser.uid : null,
@@ -2010,12 +1994,11 @@ function getOrCreateSheet(ss, name, headers) {
         showBanner(`¡Tienda "${name}" creada! Ya puedes arrastrar tu logo y agregar productos.`, 'success');
       });
 
-      // Auth Modal Events (Phase 3)
+      // Owner Auth Modal Events
       const authBackdrop = document.getElementById('auth-modal-backdrop');
       document.getElementById('btn-open-auth-modal').addEventListener('click', () => {
         if (!fbAuth) {
-          document.getElementById('firebase-modal-backdrop').classList.remove('hidden');
-          showBanner('Conecta primero Firebase para activar el inicio de sesión de dueños.', 'info');
+          showBanner('La conexión en la nube aún no está configurada por el administrador.', 'info');
           return;
         }
         authBackdrop.classList.remove('hidden');
@@ -2050,7 +2033,7 @@ function getOrCreateSheet(ss, name, headers) {
         try {
           await fbAuth.createUserWithEmailAndPassword(email, password);
           authBackdrop.classList.add('hidden');
-          showBanner(`Cuenta creada para ${email}. Ya puedes crear o administrar tu tienda.`, 'success');
+          showBanner(`Cuenta creada para ${email}. Ya puedes crear y gestionar tu tienda.`, 'success');
         } catch (err) {
           showBanner('Error al registrar cuenta: ' + (err.message || 'intenta nuevamente'), 'error');
         }
@@ -2063,42 +2046,6 @@ function getOrCreateSheet(ss, name, headers) {
         authBackdrop.classList.add('hidden');
         renderRoleUI();
         showBanner('Sesión cerrada.', 'info');
-      });
-
-      // Firebase Config Modal Events (Phase 3)
-      const fbBackdrop = document.getElementById('firebase-modal-backdrop');
-      document.getElementById('btn-open-firebase-modal').addEventListener('click', () => {
-        document.getElementById('firebase-config-textarea').value = localStorage.getItem(FB_CONFIG_KEY) || '';
-        fbBackdrop.classList.remove('hidden');
-      });
-      document.getElementById('btn-close-firebase-modal').addEventListener('click', () => fbBackdrop.classList.add('hidden'));
-      fbBackdrop.addEventListener('click', (e) => {
-        if (e.target.id === 'firebase-modal-backdrop') fbBackdrop.classList.add('hidden');
-      });
-
-      document.getElementById('btn-save-firebase-config').addEventListener('click', () => {
-        const raw = document.getElementById('firebase-config-textarea').value;
-        try {
-          parseFirebaseConfigInput(raw);
-          localStorage.setItem(FB_CONFIG_KEY, raw.trim());
-          fbBackdrop.classList.add('hidden');
-          initFirebaseFromStorage();
-          showBanner('Configuración de Firebase guardada. Sincronización en la nube activa.', 'success');
-        } catch (err) {
-          showBanner('Configuración inválida. Revisa que contenga apiKey, authDomain y projectId.', 'error');
-        }
-      });
-
-      document.getElementById('btn-clear-firebase-config').addEventListener('click', () => {
-        localStorage.removeItem(FB_CONFIG_KEY);
-        if (unsubscribeStoresListener) {
-          unsubscribeStoresListener();
-          unsubscribeStoresListener = null;
-        }
-        fbBackdrop.classList.add('hidden');
-        initFirebaseFromStorage();
-        renderRoleUI();
-        showBanner('Firebase desconectado. Trabajando en Modo Local.', 'info');
       });
 
       // Public Search & Share Links
@@ -2320,7 +2267,7 @@ function getOrCreateSheet(ss, name, headers) {
       bindEvents();
       renderStoreSelector();
       renderRoleUI();
-      initFirebaseFromStorage();
+      initFixedFirebase();
     });
   </script>
 </body>
